@@ -85,7 +85,14 @@
 - **上下文：**
   - Section 2 (错误与救援映射) 发现 5 个 GAP
   - 涉及：exportHistory、saveUserTemplate、deleteUserTemplate、insertWord
-- **状态：** PENDING
+- **状态：** COMPLETED (2026-03-21)
+- **修复详情：**
+  - save_user_templates: 添加 PermissionError/OSError 处理
+  - history_store.save(): 添加 PermissionError/OSError 处理
+  - api_save_template/delete_template/update_template: 捕获 RuntimeError 返回 503
+  - api_save_config: 捕获文件写入错误返回 503
+  - api_generate/toggle_favorite/delete_history/clear_history: 捕获 RuntimeError 返回 503
+- **Commit:** 9a0c083
 
 ---
 
@@ -106,7 +113,19 @@
 - **上下文：**
   - Section 3 (安全审查) 发现 4 个威胁
   - 需实施：Flask 配置、输入验证、严格 schema 验证
-- **状态：** PENDING
+- **状态：** COMPLETED (2026-03-21)
+- **修复详情：**
+  - 创建 security.py 模块，包含：
+    - MAX_CONTENT_LENGTH = 1MB（防 DoS）
+    - 字段长度限制（防缓冲区溢出）
+    - XSS 检测和 HTML 转义
+    - 路径遍历检测
+    - JSON schema 验证
+    - API Key 格式验证
+  - app.py 所有 API 端点添加输入验证
+  - 添加全局错误处理器（413/414/500/404/405/408）
+  - template_id/history_id 验证（UUID 格式 + 路径遍历检测）
+- **Commit:** [待提交]
 
 ---
 
