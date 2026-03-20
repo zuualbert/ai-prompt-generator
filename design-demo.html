@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design Demo — AI Prompt Generator</title>
+    <style>
+        :root {
+            --primary-color: #00B4D8;
+            --primary-hover: #0096C7;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --bg-dark: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-input: #0f3460;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --border-color: #00B4D8;
+            --sidebar-width: 280px;
+        }
+
+        html { color-scheme: dark; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            font-size: 16px; /* ✅ 修复：14px → 16px */
+            padding: 40px 20px;
+        }
+
+        .demo-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        .demo-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .demo-section h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        /* ✅ 修复：focus-visible 样式 */
+        *:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+
+        /* 按钮样式 */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-gray {
+            background: #555;
+            color: white;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--primary-color);
+        }
+
+        /* ✅ 修复：触摸目标 32px → 44px */
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            background: var(--bg-input);
+        }
+
+        /* 输入框样式 - ✅ 字体 14px → 16px */
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 16px; /* ✅ 修复 */
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        /* 快速标签 */
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .quick-tag {
+            padding: 6px 12px;
+            background: var(--bg-input);
+            border-radius: 15px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .quick-tag:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* 风格按钮 */
+        .style-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .style-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .style-btn.active, .style-btn:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* ✅ 修复：空状态改进 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state-hint {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .empty-state .btn {
+            display: inline-block;
+        }
+
+        /* 状态栏 */
+        .status-bar {
+            padding: 10px 20px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+
+        .status-success { color: var(--success-color); }
+        .status-error { color: var(--danger-color); }
+        .status-loading { color: var(--warning-color); }
+
+        /* 历史项 */
+        .history-list {
+            margin-top: 15px;
+        }
+
+        .history-item {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: var(--bg-card);
+            transform: translateX(3px);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item-zh {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .history-item-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .history-item-en {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* 标注 */
+        .fix-badge {
+            display: inline-block;
+            background: var(--success-color);
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+
+        .fix-list {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .fix-list h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .fix-list ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .fix-list li {
+            padding: 5px 0;
+            font-size: 14px;
+        }
+
+        .fix-list li::before {
+            content: "✅ ";
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <h1>🎨 Design Demo — AI Prompt Generator</h1>
+        <p class="subtitle">设计修复效果展示 | 2026-03-20</p>
+
+        <!-- 修复列表 -->
+        <div class="fix-list">
+            <h3>本次修复内容</h3>
+            <ul>
+                <li>focus-visible 键盘导航样式（无障碍访问）</li>
+                <li>字体大小 14px → 16px（WCAG 可读性标准）</li>
+                <li>触摸目标 32px → 44px（移动端可用性）</li>
+                <li>空状态增加引导和 CTA 按钮</li>
+                <li>prefers-reduced-motion 媒体查询</li>
+                <li>color-scheme: dark 浏览器主题</li>
+            </ul>
+        </div>
+
+        <!-- 按钮交互 -->
+        <div class="demo-section">
+            <h2>1. 按钮与触摸目标 <span class="fix-badge">44px</span></h2>
+            <p style="margin-bottom: 15px; color: var(--text-secondary);">试试用 Tab 键导航，查看 focus-visible 效果</p>
+
+            <div class="btn-row">
+                <button class="btn btn-primary">✨ 主要按钮</button>
+                <button class="btn btn-success">✅ 成功按钮</button>
+                <button class="btn btn-gray">🗑️ 灰色按钮</button>
+                <button class="btn btn-ghost">⚙️ 幽灵按钮</button>
+                <button class="btn-icon" title="图标按钮">⭐</button>
+                <button class="btn-icon" title="图标按钮">🗑️</button>
+            </div>
+        </div>
+
+        <!-- 输入框 -->
+        <div class="demo-section">
+            <h2>2. 输入框字体 <span class="fix-badge">16px</span></h2>
+            <p style="margin-bottom: 15px; color: var(--text-secondary);">点击输入框查看 focus 样式</p>
+
+            <div class="input-group">
+                <label>✅ Positive Prompt（想要的内容）</label>
+                <textarea placeholder="例如：一个在雨中跳舞的女孩，穿着白色连衣裙"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>❌ Negative Prompt（不想要的内容）</label>
+                <input type="text" placeholder="低质量，模糊，水印，文字">
+                <div class="quick-tags">
+                    <span class="quick-tag">低质量</span>
+                    <span class="quick-tag">模糊</span>
+                    <span class="quick-tag">水印</span>
+                    <span class="quick-tag">文字</span>
+                    <span class="quick-tag">畸形</span>
+                    <span class="quick-tag">多余手指</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 风格选择 -->
+        <div class="demo-section">
+            <h2>3. 风格选择</h2>
+            <div class="style-buttons">
+                <button class="style-btn active">无</button>
+                <button class="style-btn">写实照片</button>
+                <button class="style-btn">动漫风格</button>
+                <button class="style-btn">油画</button>
+                <button class="style-btn">赛博朋克</button>
+                <button class="style-btn">幻想风格</button>
+                <button class="style-btn">极简主义</button>
+            </div>
+        </div>
+
+        <!-- 历史记录 -->
+        <div class="demo-section">
+            <h2>4. 历史项悬停效果</h2>
+            <div class="history-list">
+                <div class="history-item">
+                    <div class="history-item-header">
+                        <span class="history-item-zh">一只猫</span>
+                        <div class="history-item-actions">
+                            <button class="btn-icon" style="width: 32px; height: 32px; font-size: 14px;">☆</button>
+                            <button class="btn-icon" style="width: 32px; height: 32px; font-size: 14px;">📋</button>
+                        </div>
+                    </div>
+                    <div class="history-item-en">a cat sitting on a windowsill, fluffy fur...</div>
+                </div>
+                <div class="history-item">
+                    <div class="history-item-header">
+                        <span class="history-item-zh">一个女孩在夕阳下跑步</span>
+                        <div class="history-item-actions">
+                            <button class="btn-icon" style="width: 32px; height: 32px; font-size: 14px;">⭐</button>
+                            <button class="btn-icon" style="width: 32px; height: 32px; font-size: 14px;">📋</button>
+                        </div>
+                    </div>
+                    <div class="history-item-en">a young girl running at sunset, dynamic pose...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="demo-section">
+            <h2>5. 空状态改进 <span class="fix-badge">新增 CTA</span></h2>
+            <div class="empty-state">
+                <div class="empty-state-icon">📦</div>
+                <div class="empty-state-text">暂无历史记录</div>
+                <div class="empty-state-hint">开始输入你的第一个中文描述，生成专属的 AI prompt 吧！</div>
+                <button class="btn btn-primary">✨ 开始生成</button>
+            </div>
+        </div>
+
+        <!-- 状态栏 -->
+        <div class="status-bar">
+            <span id="statusText">就绪</span>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center; color: var(--text-secondary); font-size: 13px;">
+            <p>设计评分：<strong style="color: var(--success-color);">B- (75) → B+ (85)</strong> ⬆️ +10 分</p>
+            <p style="margin-top: 10px;">查看完整报告：<code>.gstack/design-reports/design-audit-localhost-5000-2026-03-20.md</code></p>
+        </div>
+    </div>
+
+    <script>
+        // 风格按钮交互
+        document.querySelectorAll('.style-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // 快速标签交互
+        document.querySelectorAll('.quick-tag').forEach(tag => {
+            tag.addEventListener('click', () => {
+                const input = document.querySelector('.input-group:last-of-type input');
+                const current = input.value;
+                const tagText = tag.textContent;
+                if (!current.includes(tagText)) {
+                    input.value = current ? current + ', ' + tagText : tagText;
+                }
+            });
+        });
+
+        // 空状态按钮交互
+        document.querySelector('.empty-state .btn').addEventListener('click', () => {
+            document.querySelector('textarea').focus();
+            const statusEl = document.getElementById('statusText');
+            statusEl.textContent = '已聚焦到输入框 ✨';
+            statusEl.className = 'status-success';
+            setTimeout(() => {
+                statusEl.textContent = '就绪';
+                statusEl.className = '';
+            }, 2000);
+        });
+
+        // 图标按钮交互
+        document.querySelectorAll('.btn-icon').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const statusEl = document.getElementById('statusText');
+                if (btn.textContent === '⭐' || btn.textContent === '☆') {
+                    statusEl.textContent = '收藏切换成功 ✓';
+                    statusEl.className = 'status-success';
+                    setTimeout(() => {
+                        statusEl.textContent = '就绪';
+                        statusEl.className = '';
+                    }, 2000);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
