@@ -78,8 +78,13 @@ class HistoryStore:
 
     def save(self) -> None:
         """保存历史记录"""
-        with open(self.history_path, "w", encoding="utf-8") as f:
-            json.dump([asdict(item) for item in self.history], f, ensure_ascii=False, indent=2)
+        try:
+            with open(self.history_path, "w", encoding="utf-8") as f:
+                json.dump([asdict(item) for item in self.history], f, ensure_ascii=False, indent=2)
+        except PermissionError:
+            raise RuntimeError('保存失败：没有文件写入权限')
+        except OSError as e:
+            raise RuntimeError(f'保存失败：{str(e)}')
 
     def add(self, input_zh: str, output_en: str, style: str = "无") -> HistoryItem:
         """

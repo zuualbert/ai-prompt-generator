@@ -49,8 +49,13 @@ def load_templates():
 
 def save_user_templates(templates):
     """保存用户模板"""
-    with open(TEMPLATES_PATH, 'w', encoding='utf-8') as f:
-        json.dump(templates, f, ensure_ascii=False, indent=2)
+    try:
+        with open(TEMPLATES_PATH, 'w', encoding='utf-8') as f:
+            json.dump(templates, f, ensure_ascii=False, indent=2)
+    except PermissionError:
+        raise RuntimeError('保存失败：没有文件写入权限')
+    except OSError as e:
+        raise RuntimeError(f'保存失败：{str(e)}')
 
 
 def load_wordbank():
@@ -126,8 +131,11 @@ def api_generate():
             'negative': neg_english
         })
 
+    except RuntimeError as e:
+        # 历史存储错误（权限、磁盘等）
+        return jsonify({'error': str(e)}), 503
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': '生成失败：' + str(e)}), 500
 
 
 @app.route('/api/history', methods=['GET'])
@@ -156,25 +164,34 @@ def api_history():
 @app.route('/api/history/<item_id>/favorite', methods=['POST'])
 def api_toggle_favorite(item_id):
     """切换收藏"""
-    item = history_store.toggle_favorite(item_id)
-    if item:
-        return jsonify({'success': True, 'is_favorite': item.is_favorite})
-    return jsonify({'error': '未找到记录'}), 404
+    try:
+        item = history_store.toggle_favorite(item_id)
+        if item:
+            return jsonify({'success': True, 'is_favorite': item.is_favorite})
+        return jsonify({'error': '未找到记录'}), 404
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 503
 
 
 @app.route('/api/history/<item_id>', methods=['DELETE'])
 def api_delete_history(item_id):
     """删除历史记录"""
-    if history_store.delete(item_id):
-        return jsonify({'success': True})
-    return jsonify({'error': '未找到记录'}), 404
+    try:
+        if history_store.delete(item_id):
+            return jsonify({'success': True})
+        return jsonify({'error': '未找到记录'}), 404
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 503
 
 
 @app.route('/api/history/clear', methods=['POST'])
 def api_clear_history():
     """清空历史记录（保留收藏）"""
-    deleted = history_store.clear_all()
-    return jsonify({'success': True, 'deleted': deleted})
+    try:
+        deleted = history_store.clear_all()
+        return jsonify({'success': True, 'deleted': deleted})
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 503
 
 
 @app.route('/api/config', methods=['GET'])
@@ -209,13 +226,20 @@ def api_save_config():
             return jsonify({'error': 'API Key 不能为空'}), 400
 
         # 保存
-        with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
-            yaml.dump(new_config, f, allow_unicode=True, default_flow_style=False)
+        try:
+            with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
+                yaml.dump(new_config, f, allow_unicode=True, default_flow_style=False)
+        except PermissionError:
+            return jsonify({'error': '保存失败：没有文件写入权限'}), 503
+        except OSError as e:
+            return jsonify({'error': '保存失败：' + str(e)}), 503
 
         return jsonify({'success': True})
 
+    except ValueError as e:
+        return jsonify({'error': '参数错误：' + str(e)}), 400
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': '保存失败：' + str(e)}), 500
 
 
 @app.route('/api/config/test', methods=['POST'])
@@ -361,8 +385,11 @@ def api_save_template():
 
         return jsonify({'success': True, 'template': new_template})
 
+    except RuntimeError as e:
+        # 文件保存错误（权限、磁盘等）
+        return jsonify({'error': str(e)}), 503
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': '保存失败：' + str(e)}), 500
 
 
 @app.route('/api/templates/<template_id>', methods=['DELETE'])
@@ -387,8 +414,11 @@ def api_delete_template(template_id):
         save_user_templates(user_templates)
         return jsonify({'success': True})
 
+    except RuntimeError as e:
+        # 文件保存错误（权限、磁盘等）
+        return jsonify({'error': str(e)}), 503
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': '删除失败：' + str(e)}), 500
 
 
 @app.route('/api/templates/<template_id>', methods=['PUT'])
@@ -423,8 +453,11 @@ def api_update_template(template_id):
 
         return jsonify({'error': '未找到模板'}), 404
 
+    except RuntimeError as e:
+        # 文件保存错误（权限、磁盘等）
+        return jsonify({'error': str(e)}), 503
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': '更新失败：' + str(e)}), 500
 
 
 @app.route('/api/wordbank', methods=['GET'])
