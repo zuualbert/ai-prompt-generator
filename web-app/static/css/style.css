@@ -90,7 +90,7 @@ textarea:focus-visible {
 }
 
 .sidebar-header h2 {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 600;
 }
 
@@ -184,7 +184,9 @@ textarea:focus-visible {
 
 .btn-reuse {
     font-size: 11px;
-    padding: 3px 8px;
+    padding: 8px 12px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: 4px;
     border: 1px solid var(--primary-color);
     background: transparent;
@@ -510,6 +512,13 @@ textarea:focus-visible {
 
 #statusText.success {
     color: var(--success-color);
+    animation: successPulse 0.5s ease-out;
+}
+
+@keyframes successPulse {
+    0% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
 }
 
 #statusText.error {
@@ -560,7 +569,7 @@ textarea:focus-visible {
 }
 
 .modal-header h2 {
-    font-size: 20px;
+    font-size: 18px;
 }
 
 .btn-close {
