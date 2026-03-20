@@ -126,6 +126,8 @@ function renderHistory(items) {
             <div class="empty-state">
                 <div class="empty-state-icon">📦</div>
                 <div class="empty-state-text">暂无历史记录</div>
+                <div class="empty-state-hint">开始输入你的第一个中文描述，生成专属的 AI prompt 吧！</div>
+                <button class="btn btn-primary" onclick="$('posInput').focus()">✨ 开始生成</button>
             </div>
         `;
         return;

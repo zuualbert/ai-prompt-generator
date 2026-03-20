@@ -674,7 +674,17 @@ textarea:focus-visible {
 
 .empty-state-text {
     font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.empty-state-hint {
+    font-size: 13px;
+    color: var(--text-secondary);
     margin-bottom: 20px;
+}
+
+.empty-state .btn {
+    display: inline-block;
 }
 
 /* 加载动画 */
