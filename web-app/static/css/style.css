@@ -28,6 +28,20 @@ body {
     line-height: 1.6;
 }
 
+/* Accessibility: Focus visible styles for keyboard navigation */
+*:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
 /* 布局 */
 .app-container {
     display: flex;
