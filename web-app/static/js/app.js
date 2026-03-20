@@ -437,6 +437,14 @@ function initSidebar() {
         $('sidebar').classList.toggle('collapsed');
     });
 
+    // 主内容区的打开侧边栏按钮
+    const openSidebarBtn = $('openSidebar');
+    if (openSidebarBtn) {
+        openSidebarBtn.addEventListener('click', () => {
+            $('sidebar').classList.remove('collapsed');
+        });
+    }
+
     $('historySearch').addEventListener('input', loadHistory);
     document.querySelectorAll('input[name="filter"]').forEach(radio => {
         radio.addEventListener('change', loadHistory);

@@ -226,6 +226,22 @@ textarea:focus-visible {
     border-bottom: 1px solid var(--border-color);
 }
 
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* 侧边栏打开按钮 - 默认隐藏 */
+#openSidebar {
+    display: none;
+}
+
+/* 侧边栏收起时显示打开按钮 */
+.sidebar.collapsed ~ .main-content #openSidebar {
+    display: flex;
+}
+
 .logo h1 {
     font-size: 24px;
     font-weight: 700;
