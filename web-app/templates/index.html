@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prompt Generator</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 历史记录</h2>
+                <button class="btn-icon" id="toggleSidebar" title="切换侧边栏">☰</button>
+            </div>
+
+            <div class="sidebar-search">
+                <input type="text" id="historySearch" placeholder="🔍 搜索历史...">
+            </div>
+
+            <div class="sidebar-filter">
+                <label class="radio-label">
+                    <input type="radio" name="filter" value="all" checked> 全部
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="filter" value="favorite"> ⭐ 收藏
+                </label>
+            </div>
+
+            <div class="history-list" id="historyList">
+                <!-- 动态加载 -->
+            </div>
+
+            <div class="sidebar-footer">
+                <span id="historyCount">共 0 条</span>
+                <button class="btn-icon" id="clearHistory" title="清空历史">🗑️</button>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <div class="logo">
+                    <h1>🎨 AI Prompt Generator</h1>
+                    <p>将中文描述转换为 Stable Diffusion 英文 prompt</p>
+                </div>
+                <div class="top-actions">
+                    <button class="btn btn-ghost" id="openBatch">📦 批量生成</button>
+                    <button class="btn btn-ghost" id="openSettings">⚙️ 设置</button>
+                </div>
+            </header>
+
+            <!-- 输入区域 -->
+            <section class="input-section">
+                <div class="input-group">
+                    <label>✅ Positive Prompt（想要的内容）</label>
+                    <textarea id="posInput" placeholder="例如：一个在雨中跳舞的女孩，穿着白色连衣裙"></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label>❌ Negative Prompt（不想要的内容）</label>
+                    <textarea id="negInput" placeholder="例如：低质量，模糊，水印，文字"></textarea>
+                    <div class="quick-tags">
+                        <span class="quick-tag" data-tag="低质量">低质量</span>
+                        <span class="quick-tag" data-tag="模糊">模糊</span>
+                        <span class="quick-tag" data-tag="水印">水印</span>
+                        <span class="quick-tag" data-tag="文字">文字</span>
+                        <span class="quick-tag" data-tag="畸形">畸形</span>
+                        <span class="quick-tag" data-tag="多余手指">多余手指</span>
+                    </div>
+                </div>
+
+                <div class="style-selector">
+                    <label>选择风格</label>
+                    <div class="style-buttons" id="styleButtons">
+                        {% for style in styles %}
+                        <button class="style-btn {% if loop.first %}active{% endif %}" data-style="{{ style.name }}">
+                            {{ style.name }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-generate" id="generateBtn">
+                    ✨ 生成 Prompt
+                </button>
+            </section>
+
+            <!-- 输出区域 -->
+            <section class="output-section">
+                <div class="output-group">
+                    <label>✅ Positive Prompt (英文)</label>
+                    <textarea id="posOutput" readonly></textarea>
+                </div>
+
+                <div class="output-group">
+                    <label>❌ Negative Prompt (英文)</label>
+                    <textarea id="negOutput" readonly></textarea>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn" id="copyPos">📋 复制 Positive</button>
+                    <button class="btn" id="copyNeg">📋 复制 Negative</button>
+                    <button class="btn btn-success" id="copyAll">📋📋 复制全部</button>
+                    <button class="btn btn-gray" id="clearText">🗑️ 清空</button>
+                </div>
+            </section>
+
+            <!-- 状态栏 -->
+            <footer class="status-bar">
+                <span id="statusText">就绪</span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- 设置模态框 -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ 设置</h2>
+                <button class="btn-close" onclick="closeModal('settingsModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-section">
+                    <h3>API 配置</h3>
+                    <div class="form-group">
+                        <label>服务商</label>
+                        <select id="apiProvider">
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="moonshot">Moonshot</option>
+                            <option value="siliconflow">SiliconFlow</option>
+                            <option value="openai">OpenAI</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>API Key</label>
+                        <input type="password" id="apiKey" placeholder="sk-...">
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <input type="text" id="apiModel" value="deepseek-chat">
+                    </div>
+                    <button class="btn" id="testConnection">🔌 测试连接</button>
+                    <p id="testResult" class="test-result"></p>
+                </div>
+
+                <div class="form-section">
+                    <h3>Prompt 设置</h3>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="addQualityTags" checked>
+                        自动添加质量词
+                    </label>
+                    <div class="form-group">
+                        <label>质量等级：<span id="qualityLevelValue">9</span></label>
+                        <input type="range" id="qualityLevel" min="1" max="10" value="9">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('settingsModal')">取消</button>
+                <button class="btn btn-primary" id="saveSettings">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量生成模态框 -->
+    <div class="modal" id="batchModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📦 批量生成</h2>
+                <button class="btn-close" onclick="closeModal('batchModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>输入中文描述（每行一条）</label>
+                    <textarea id="batchInput" rows="10" placeholder="一个在雨中跳舞的女孩&#10;赛博朋克风格的城市夜景&#10;森林里的小木屋"></textarea>
+                    <p class="form-hint" id="lineCount">已输入 0 条</p>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>生成模式</label>
+                        <select id="batchMode">
+                            <option value="parallel">并行（最快）</option>
+                            <option value="serial">串行（稳定）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>并发数</label>
+                        <input type="number" id="batchConcurrency" value="3" min="1" max="5">
+                    </div>
+                    <div class="form-group">
+                        <label>风格</label>
+                        <select id="batchStyle">
+                            {% for style in styles %}
+                            <option value="{{ style.name }}">{{ style.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="progress-section" id="progressSection" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p id="progressText">等待开始...</p>
+                    <div class="results-list" id="resultsList"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('batchModal')">关闭</button>
+                <button class="btn btn-primary" id="startBatch">✨ 开始生成</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
