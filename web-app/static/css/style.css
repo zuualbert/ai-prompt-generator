@@ -15,6 +15,20 @@
     --sidebar-width: 280px;
 }
 
+/* Dark mode color scheme for browser theming */
+html {
+    color-scheme: dark;
+}
+
+/* Respect user's motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -26,6 +40,7 @@ body {
     background: var(--bg-dark);
     color: var(--text-primary);
     line-height: 1.6;
+    font-size: 16px; /* WCAG recommendation for readability */
 }
 
 /* Accessibility: Focus visible styles for keyboard navigation */
@@ -90,7 +105,7 @@ textarea:focus-visible {
     border-radius: 8px;
     background: var(--bg-input);
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: 16px;
 }
 
 .sidebar-filter {
@@ -119,7 +134,7 @@ textarea:focus-visible {
     padding: 12px;
     margin-bottom: 10px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .history-item:hover {
@@ -235,7 +250,7 @@ textarea:focus-visible {
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, transform 0.1s ease;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -272,14 +287,14 @@ textarea:focus-visible {
 }
 
 .btn-icon {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     border: none;
     border-radius: 6px;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
-    font-size: 16px;
+    font-size: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -321,7 +336,7 @@ textarea:focus-visible {
     border-radius: 8px;
     background: var(--bg-input);
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: 16px;
     font-family: inherit;
     resize: vertical;
     min-height: 80px;
@@ -346,7 +361,7 @@ textarea:focus-visible {
     font-size: 12px;
     cursor: pointer;
     border: 1px solid transparent;
-    transition: all 0.2s;
+    transition: border-color 0.2s ease, color 0.2s ease;
 }
 
 .quick-tag:hover {
@@ -379,7 +394,7 @@ textarea:focus-visible {
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .style-btn.active, .style-btn:hover {
@@ -521,7 +536,7 @@ textarea:focus-visible {
     border-radius: 8px;
     background: var(--bg-input);
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: 16px;
 }
 
 .form-group input[type="range"] {
