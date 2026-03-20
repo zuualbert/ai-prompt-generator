@@ -385,7 +385,7 @@ textarea:focus-visible {
     color: var(--primary-color);
 }
 
-/* 风格选择 */
+/* 风格选择 - 折叠面板样式 */
 .style-selector {
     margin-bottom: 20px;
 }
@@ -397,25 +397,95 @@ textarea:focus-visible {
     margin-bottom: 10px;
 }
 
-.style-buttons {
+.style-accordion {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.style-category-group {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-card);
+}
+
+.style-category-header {
+    width: 100%;
+    padding: 12px 15px;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
     gap: 10px;
+    font-size: 14px;
+    transition: background-color 0.2s ease;
+    text-align: left;
+}
+
+.style-category-header:hover {
+    background: var(--bg-input);
+}
+
+.category-icon {
+    font-size: 16px;
+}
+
+.category-name {
+    flex: 1;
+    font-weight: 600;
+}
+
+.category-count {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-right: 8px;
+}
+
+.category-arrow {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+    color: var(--text-secondary);
+}
+
+.style-category-header.active .category-arrow {
+    transform: rotate(180deg);
+}
+
+.style-category-content {
+    display: none;
+    padding: 10px 15px 15px;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border-color);
+}
+
+.style-category-content.show {
+    display: flex;
 }
 
 .style-btn {
-    padding: 8px 16px;
+    padding: 6px 14px;
     border: 1px solid var(--border-color);
-    border-radius: 20px;
+    border-radius: 15px;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    font-size: 13px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.style-btn.active, .style-btn:hover {
+.style-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.style-btn.active {
     background: var(--primary-color);
     color: white;
+    border-color: var(--primary-color);
 }
 
 /* 操作按钮 */
@@ -721,4 +791,181 @@ textarea:focus-visible {
 .btn.loading {
     opacity: 0.7;
     pointer-events: none;
+}
+
+/* ==================== 模板库样式 ==================== */
+
+.template-library-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.template-library-hint {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.template-category {
+    margin-bottom: 25px;
+}
+
+.template-category-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-bottom: 12px;
+    padding-left: 5px;
+}
+
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 15px;
+}
+
+.template-card {
+    background: var(--bg-input);
+    border-radius: 10px;
+    padding: 15px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.template-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+}
+
+.template-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.template-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.template-card-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.template-card-content {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 12px;
+    min-height: 40px;
+}
+
+.template-card-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ==================== 词库样式 ==================== */
+
+.wordbank-hint {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
+
+.wordbank-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+    overflow-x: auto;
+}
+
+.wordbank-tab {
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.wordbank-tab.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.wordbank-tab:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.wordbank-content {
+    min-height: 200px;
+}
+
+.wordbank-category {
+    transition: opacity 0.2s ease;
+}
+
+.wordbank-category.show {
+    display: block;
+    opacity: 1;
+}
+
+.wordbank-category.hide {
+    display: none;
+    opacity: 0;
+}
+
+.word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+}
+
+.word-btn {
+    padding: 8px 12px;
+    background: var(--bg-input);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 13px;
+    text-align: center;
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+}
+
+.word-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    transform: translateY(-1px);
+}
+
+.word-btn:active {
+    transform: translateY(0);
+}
+
+/* ==================== 小按钮样式 ==================== */
+
+.btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.btn-icon.btn-sm {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
 }

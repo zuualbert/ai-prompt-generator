@@ -19,6 +19,7 @@ class StyleItem:
     prompt: str
     created_at: str
     is_builtin: bool = False
+    category: str = "自定义"
 
     @classmethod
     def create(cls, name: str, prompt: str) -> "StyleItem":
@@ -29,7 +30,8 @@ class StyleItem:
             name=name,
             prompt=prompt,
             created_at=datetime.now().isoformat(),
-            is_builtin=False
+            is_builtin=False,
+            category="自定义"
         )
 
 
@@ -37,14 +39,40 @@ class StyleStore:
     """风格存储器"""
 
     # 内建风格列表（与 main.py 中的 STYLE_PROMPTS 对应）
+    # 格式：{风格名：{prompt: 提示词，category: 分类}}
     BUILTIN_STYLES = {
-        "无": "",
-        "写实照片": "photorealistic, highly detailed, professional photography, natural lighting",
-        "动漫风格": "anime style, vibrant colors, clean lines, Japanese animation style",
-        "油画": "oil painting, textured brush strokes, classical art style",
-        "赛博朋克": "cyberpunk, neon lights, futuristic, high tech, dark atmosphere",
-        "幻想风格": "fantasy style, magical, ethereal, dreamy atmosphere",
-        "极简主义": "minimalist, clean composition, simple shapes, negative space",
+        "无": {"prompt": "", "category": "无"},
+        # 摄影类
+        "写实照片": {"prompt": "photorealistic, highly detailed, professional photography, natural lighting", "category": "摄影"},
+        # 艺术绘画
+        "动漫风格": {"prompt": "anime style, vibrant colors, clean lines, Japanese animation style", "category": "艺术绘画"},
+        "油画": {"prompt": "oil painting, textured brush strokes, classical art style", "category": "艺术绘画"},
+        "水彩画": {"prompt": "watercolor painting, soft edges, translucent layers, delicate brushwork, dreamy atmosphere", "category": "艺术绘画"},
+        "素描": {"prompt": "pencil sketch, black and white, fine lines, shading, hand drawn", "category": "艺术绘画"},
+        "中国风": {"prompt": "Chinese traditional style, ink wash painting, elegant brushwork, oriental aesthetic", "category": "艺术绘画"},
+        "印象派": {"prompt": "Impressionism style, visible brushstrokes, emphasis on light, Monet inspired", "category": "艺术绘画"},
+        "超现实主义": {"prompt": "surrealism, dreamlike, impossible geometry, Salvador Dali style, mind-bending", "category": "艺术绘画"},
+        "哥特风格": {"prompt": "gothic style, dark atmosphere, ornate details, medieval, mysterious", "category": "艺术绘画"},
+        "洛可可风格": {"prompt": "Rococo style, ornate decoration, pastel colors, elegant, 18th century French", "category": "艺术绘画"},
+        "装饰艺术": {"prompt": "Art Deco style, geometric patterns, luxurious materials, 1920s elegance", "category": "艺术绘画"},
+        # 现代设计
+        "极简主义": {"prompt": "minimalist, clean composition, simple shapes, negative space", "category": "现代设计"},
+        "赛博朋克": {"prompt": "cyberpunk, neon lights, futuristic, high tech, dark atmosphere", "category": "现代设计"},
+        "蒸汽朋克": {"prompt": "steampunk, brass and copper, gears, Victorian era, industrial aesthetic", "category": "现代设计"},
+        "波普艺术": {"prompt": "pop art, bold colors, comic book style, Andy Warhol inspired, graphic design", "category": "现代设计"},
+        "低多边形": {"prompt": "low poly style, geometric shapes, faceted surfaces, modern 3D aesthetic", "category": "现代设计"},
+        # 3D 渲染
+        "3D 渲染": {"prompt": "3D render, octane render, high poly, PBR materials, ray tracing", "category": "3D 渲染"},
+        "像素艺术": {"prompt": "pixel art, 8-bit style, retro game aesthetic, limited color palette", "category": "3D 渲染"},
+        # 氛围风格
+        "幻想风格": {"prompt": "fantasy style, magical, ethereal, dreamy atmosphere", "category": "氛围风格"},
+        "电影感": {"prompt": "cinematic, dramatic lighting, color graded, wide aspect ratio, film grain", "category": "氛围风格"},
+        "梦幻风格": {"prompt": "dreamy style, soft focus, pastel colors, ethereal lighting, fairy tale", "category": "氛围风格"},
+        "恐怖风格": {"prompt": "horror style, dark shadows, eerie atmosphere, unsettling, Gothic horror", "category": "氛围风格"},
+        "童话风格": {"prompt": "fairy tale style, whimsical, bright colors, storybook illustration, magical", "category": "氛围风格"},
+        # 题材风格
+        "科幻写实": {"prompt": "hard sci-fi, realistic technology, spacecraft, space station, scientific accuracy", "category": "题材风格"},
+        "废土风格": {"prompt": "post-apocalyptic, wasteland, ruined buildings, survival gear, Mad Max inspired", "category": "题材风格"},
     }
 
     def __init__(self, styles_path: Optional[str] = None):
@@ -98,11 +126,12 @@ class StyleStore:
             StyleItem(
                 id=f"builtin_{name}",
                 name=name,
-                prompt=prompt,
+                prompt=data["prompt"],
                 created_at="",
-                is_builtin=True
+                is_builtin=True,
+                category=data.get("category", "其他")
             )
-            for name, prompt in self.BUILTIN_STYLES.items()
+            for name, data in self.BUILTIN_STYLES.items()
         ]
         # 合并：内建在前，自定义在后
         return builtin + self.custom_styles

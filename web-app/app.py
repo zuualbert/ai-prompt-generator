@@ -16,11 +16,50 @@ app = Flask(__name__)
 
 # 配置
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'config.yaml')
+TEMPLATES_PATH = os.path.join(os.path.dirname(__file__), 'data', 'templates.json')
+BUILTIN_TEMPLATES_PATH = os.path.join(os.path.dirname(__file__), 'data', 'builtin_templates.json')
 
 # 初始化存储器
 history_store = HistoryStore()
 style_store = StyleStore()
 generator = None  # 延迟初始化
+
+
+def load_templates():
+    """加载所有模板（内置 + 用户）"""
+    # 加载内置模板（只读）
+    builtin = []
+    try:
+        with open(BUILTIN_TEMPLATES_PATH, 'r', encoding='utf-8') as f:
+            builtin = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        pass
+
+    # 加载用户模板
+    user_templates = []
+    try:
+        with open(TEMPLATES_PATH, 'r', encoding='utf-8') as f:
+            user_templates = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        user_templates = []
+
+    # 合并（内置在前，用户在后）
+    return builtin + user_templates
+
+
+def save_user_templates(templates):
+    """保存用户模板"""
+    with open(TEMPLATES_PATH, 'w', encoding='utf-8') as f:
+        json.dump(templates, f, ensure_ascii=False, indent=2)
+
+
+def load_wordbank():
+    """加载词库"""
+    try:
+        with open(os.path.join(os.path.dirname(__file__), 'data', 'wordbank.json'), 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
 
 
 def get_config():
@@ -259,6 +298,141 @@ def api_batch_generate():
 
         return jsonify({'success': True, 'results': results})
 
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+# ==================== 模板库 API ====================
+
+@app.route('/api/templates', methods=['GET'])
+def api_get_templates():
+    """获取所有模板"""
+    try:
+        templates = load_templates()
+        return jsonify(templates)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/templates', methods=['POST'])
+def api_save_template():
+    """保存新模板"""
+    try:
+        data = request.json
+        name = data.get('name', '').strip()
+        content = data.get('content', '').strip()
+        category = data.get('category', '未分类')
+        tags = data.get('tags', [])
+
+        # 验证
+        if not name:
+            return jsonify({'error': '模板名称不能为空'}), 400
+        if not content:
+            return jsonify({'error': '模板内容不能为空'}), 400
+
+        # 加载现有用户模板
+        user_templates = []
+        try:
+            with open(TEMPLATES_PATH, 'r', encoding='utf-8') as f:
+                user_templates = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            user_templates = []
+
+        # 检查重名
+        for t in user_templates:
+            if t['name'] == name:
+                return jsonify({'error': '模板名称已存在'}), 409
+
+        # 创建新模板
+        import uuid
+        from datetime import datetime
+        new_template = {
+            'id': str(uuid.uuid4()),
+            'name': name,
+            'content': content,
+            'category': category,
+            'tags': tags,
+            'createdAt': datetime.utcnow().isoformat() + 'Z',
+            'isBuiltIn': False
+        }
+
+        user_templates.append(new_template)
+        save_user_templates(user_templates)
+
+        return jsonify({'success': True, 'template': new_template})
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/templates/<template_id>', methods=['DELETE'])
+def api_delete_template(template_id):
+    """删除模板"""
+    try:
+        # 加载用户模板
+        user_templates = []
+        try:
+            with open(TEMPLATES_PATH, 'r', encoding='utf-8') as f:
+                user_templates = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            return jsonify({'error': '未找到模板'}), 404
+
+        # 查找并删除
+        original_count = len(user_templates)
+        user_templates = [t for t in user_templates if t['id'] != template_id]
+
+        if len(user_templates) == original_count:
+            return jsonify({'error': '未找到模板'}), 404
+
+        save_user_templates(user_templates)
+        return jsonify({'success': True})
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/templates/<template_id>', methods=['PUT'])
+def api_update_template(template_id):
+    """更新模板"""
+    try:
+        data = request.json
+        content = data.get('content', '').strip()
+
+        # 加载用户模板
+        user_templates = []
+        try:
+            with open(TEMPLATES_PATH, 'r', encoding='utf-8') as f:
+                user_templates = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            return jsonify({'error': '未找到模板'}), 404
+
+        # 查找并更新
+        for t in user_templates:
+            if t['id'] == template_id:
+                if content:
+                    t['content'] = content
+                if data.get('name'):
+                    t['name'] = data['name'].strip()
+                if data.get('category'):
+                    t['category'] = data['category']
+                if data.get('tags') is not None:
+                    t['tags'] = data['tags']
+
+                save_user_templates(user_templates)
+                return jsonify({'success': True, 'template': t})
+
+        return jsonify({'error': '未找到模板'}), 404
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/wordbank', methods=['GET'])
+def api_get_wordbank():
+    """获取词库"""
+    try:
+        wordbank = load_wordbank()
+        return jsonify(wordbank)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 

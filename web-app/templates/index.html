@@ -48,6 +48,8 @@
                     <p>将中文描述转换为 Stable Diffusion 英文 prompt</p>
                 </div>
                 <div class="top-actions">
+                    <button class="btn btn-ghost" id="openTemplates">📋 模板库</button>
+                    <button class="btn btn-ghost" id="openWordbank">🔤 词库</button>
                     <button class="btn btn-ghost" id="openBatch">📦 批量生成</button>
                     <button class="btn btn-ghost" id="openSettings">⚙️ 设置</button>
                 </div>
@@ -75,11 +77,36 @@
 
                 <div class="style-selector">
                     <label>选择风格</label>
-                    <div class="style-buttons" id="styleButtons">
+                    <div class="style-accordion" id="styleButtons">
+                        {% set categories = {} %}
+                        {% set first_style_done = namespace(value=false) %}
                         {% for style in styles %}
-                        <button class="style-btn {% if loop.first %}active{% endif %}" data-style="{{ style.name }}">
-                            {{ style.name }}
-                        </button>
+                            {% if style.category not in categories %}
+                                {% set _ = categories.update({style.category: []}) %}
+                            {% endif %}
+                            {% set _ = categories[style.category].append(style) %}
+                        {% endfor %}
+
+                        {% for category, styles_in_cat in categories.items() %}
+                        <div class="style-category-group">
+                            <button class="style-category-header" onclick="toggleStyleCategory(this)">
+                                <span class="category-icon">🎨</span>
+                                <span class="category-name">{{ category }}</span>
+                                <span class="category-count">{{ styles_in_cat|length }} 个风格</span>
+                                <span class="category-arrow">▼</span>
+                            </button>
+                            <div class="style-category-content">
+                                {% for style in styles_in_cat %}
+                                {% set is_first = loop.first and not first_style_done.value %}
+                                {% if is_first %}{% set first_style_done.value = true %}{% endif %}
+                                <button class="style-btn {% if is_first %}active{% endif %}"
+                                        data-style="{{ style.name }}"
+                                        onclick="selectStyle(this, '{{ style.name }}')">
+                                    {{ style.name }}
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
                         {% endfor %}
                     </div>
                 </div>
@@ -166,6 +193,129 @@
         </div>
     </div>
 
+    <!-- 模板库模态框 -->
+    <div class="modal" id="templatesModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📋 模板库</h2>
+                <button class="btn-close" onclick="closeModal('templatesModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="template-library-header">
+                    <p class="template-library-hint">点击模板卡片应用模板，或新建自定义模板</p>
+                    <button class="btn btn-primary" onclick="TemplatesModule.openNewModal()">✨ 新建模板</button>
+                </div>
+                <div id="templateList">
+                    <!-- 动态加载模板列表 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建模板模态框 -->
+    <div class="modal" id="newTemplateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✨ 新建模板</h2>
+                <button class="btn-close" onclick="closeModal('newTemplateModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="newTemplateForm">
+                    <div class="form-group">
+                        <label>模板名称</label>
+                        <input type="text" id="newTemplateName" placeholder="例如：专业人像摄影" required>
+                    </div>
+                    <div class="form-group">
+                        <label>分类</label>
+                        <select id="newTemplateCategory">
+                            <option value="未分类">未分类</option>
+                            <option value="人像">人像</option>
+                            <option value="产品">产品</option>
+                            <option value="风景">风景</option>
+                            <option value="美食">美食</option>
+                            <option value="动漫">动漫</option>
+                            <option value="艺术">艺术</option>
+                            <option value="科幻">科幻</option>
+                            <option value="奇幻">奇幻</option>
+                            <option value="设计">设计</option>
+                            <option value="游戏">游戏</option>
+                            <option value="建筑">建筑</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>模板内容</label>
+                        <textarea id="newTemplateContent" rows="6" placeholder="例如：professional portrait photography, [主体], soft lighting, shallow depth of field" required></textarea>
+                        <p class="form-hint">使用 [方括号] 标记需要替换的部分</p>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('newTemplateModal')">取消</button>
+                <button class="btn btn-primary" type="submit" form="newTemplateForm">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑模板模态框 -->
+    <div class="modal" id="editTemplateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ 编辑模板</h2>
+                <button class="btn-close" onclick="closeModal('editTemplateModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="editTemplateForm">
+                    <input type="hidden" id="editTemplateId">
+                    <div class="form-group">
+                        <label>模板名称</label>
+                        <input type="text" id="editTemplateName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>分类</label>
+                        <select id="editTemplateCategory">
+                            <option value="未分类">未分类</option>
+                            <option value="人像">人像</option>
+                            <option value="产品">产品</option>
+                            <option value="风景">风景</option>
+                            <option value="美食">美食</option>
+                            <option value="动漫">动漫</option>
+                            <option value="艺术">艺术</option>
+                            <option value="科幻">科幻</option>
+                            <option value="奇幻">奇幻</option>
+                            <option value="设计">设计</option>
+                            <option value="游戏">游戏</option>
+                            <option value="建筑">建筑</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>模板内容</label>
+                        <textarea id="editTemplateContent" rows="6" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('editTemplateModal')">取消</button>
+                <button class="btn btn-primary" type="submit" form="editTemplateForm">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 词库模态框 -->
+    <div class="modal" id="wordbankModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>🔤 词库</h2>
+                <button class="btn-close" onclick="closeModal('wordbankModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p class="wordbank-hint">点击词汇插入到当前聚焦的输入框（支持光标位置插入）</p>
+                <div id="wordbankContainer">
+                    <!-- 动态加载词库 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 批量生成模态框 -->
     <div class="modal" id="batchModal">
         <div class="modal-content modal-large">
@@ -215,6 +365,8 @@
         </div>
     </div>
 
+    <script src="/static/js/templates.js"></script>
+    <script src="/static/js/wordbank.js"></script>
     <script src="/static/js/app.js"></script>
 </body>
 </html>

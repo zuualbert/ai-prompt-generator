@@ -1,0 +1,4 @@
+[2026-03-20T12:55:06.916Z] GET http://localhost:5000/ → 200 (5ms, 11436B)
+[2026-03-20T12:55:06.926Z] GET http://localhost:5000/static/css/style.css → 200 (1ms, 12670B)
+[2026-03-20T12:55:06.926Z] GET http://localhost:5000/static/js/app.js → 200 (52ms, 16051B)
+[2026-03-20T12:55:06.981Z] GET http://localhost:5000/api/history?filter=all → 200 (3ms, 1892B)

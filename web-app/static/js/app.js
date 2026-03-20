@@ -469,6 +469,8 @@ document.addEventListener('DOMContentLoaded', () => {
     $('clearText').addEventListener('click', clearText);
     $('openBatch').addEventListener('click', openBatch);
     $('openSettings').addEventListener('click', openSettings);
+    $('openTemplates').addEventListener('click', () => TemplatesModule.openTemplatesModal());
+    $('openWordbank').addEventListener('click', () => WordBankModule.openWordbankModal());
     $('saveSettings').addEventListener('click', saveSettings);
     $('testConnection').addEventListener('click', testConnection);
     $('startBatch').addEventListener('click', startBatch);
@@ -479,3 +481,32 @@ document.addEventListener('DOMContentLoaded', () => {
         $('qualityLevelValue').textContent = e.target.value;
     });
 });
+
+// ==================== Style Category Toggle ====================
+function toggleStyleCategory(header) {
+    const content = header.nextElementSibling;
+    const isActive = content.classList.contains('show');
+
+    // 关闭所有其他展开的项
+    document.querySelectorAll('.style-category-content.show').forEach(c => {
+        c.classList.remove('show');
+        c.previousElementSibling.classList.remove('active');
+    });
+
+    // 如果当前不是激活状态，展开当前项
+    if (!isActive) {
+        content.classList.add('show');
+        header.classList.add('active');
+    }
+}
+
+// ==================== Style Selection ====================
+function selectStyle(btn, styleName) {
+    // 移除所有激活状态
+    document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+    // 激活当前按钮
+    btn.classList.add('active');
+    // 更新全局风格
+    currentStyle = styleName;
+    showStatus('已选择风格：' + styleName, 'success');
+}

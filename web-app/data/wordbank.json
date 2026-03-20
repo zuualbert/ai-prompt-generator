@@ -1,0 +1,142 @@
+[
+  {
+    "category": "光线",
+    "words": [
+      {"zh": "自然光", "en": "natural lighting"},
+      {"zh": "黄金时刻", "en": "golden hour"},
+      {"zh": "霓虹灯", "en": "neon lights"},
+      {"zh": "工作室灯光", "en": "studio lighting"},
+      {"zh": "丁达尔效应", "en": "Tyndall effect"},
+      {"zh": "柔光", "en": "soft light"},
+      {"zh": "硬光", "en": "hard light"},
+      {"zh": "逆光", "en": "backlighting"},
+      {"zh": "侧光", "en": "side lighting"},
+      {"zh": "顶光", "en": "top lighting"},
+      {"zh": "环境光", "en": "ambient light"},
+      {"zh": "体积光", "en": "volumetric lighting"},
+      {"zh": "电影布光", "en": "cinematic lighting"},
+      {"zh": "伦勃朗光", "en": "Rembrandt lighting"},
+      {"zh": "蝴蝶光", "en": "butterfly lighting"}
+    ]
+  },
+  {
+    "category": "风格",
+    "words": [
+      {"zh": "电影感", "en": "cinematic"},
+      {"zh": "赛博朋克", "en": "cyberpunk"},
+      {"zh": "复古", "en": "vintage"},
+      {"zh": "极简", "en": "minimalist"},
+      {"zh": "超现实", "en": "surreal"},
+      {"zh": "写实", "en": "realistic"},
+      {"zh": "梦幻", "en": "dreamy"},
+      {"zh": "黑暗", "en": "dark"},
+      {"zh": "明亮", "en": "bright"},
+      {"zh": "温暖", "en": "warm"},
+      {"zh": "冷淡", "en": "cool"},
+      {"zh": "戏剧性", "en": "dramatic"},
+      {"zh": "浪漫", "en": "romantic"},
+      {"zh": "工业风", "en": "industrial"},
+      {"zh": "北欧风", "en": "Scandinavian"}
+    ]
+  },
+  {
+    "category": "构图",
+    "words": [
+      {"zh": "特写", "en": "close-up"},
+      {"zh": "全景", "en": "panoramic"},
+      {"zh": "浅景深", "en": "shallow depth of field"},
+      {"zh": "对称构图", "en": "symmetrical composition"},
+      {"zh": "三分法", "en": "rule of thirds"},
+      {"zh": "黄金分割", "en": "golden ratio"},
+      {"zh": "引导线", "en": "leading lines"},
+      {"zh": "框架式构图", "en": "framing"},
+      {"zh": "低角度", "en": "low angle"},
+      {"zh": "鸟瞰视角", "en": "bird's eye view"},
+      {"zh": "微距", "en": "macro"},
+      {"zh": "长曝光", "en": "long exposure"},
+      {"zh": "动态模糊", "en": "motion blur"},
+      {"zh": "负空间", "en": "negative space"},
+      {"zh": "填充式构图", "en": "filled composition"}
+    ]
+  },
+  {
+    "category": "质量",
+    "words": [
+      {"zh": "8K", "en": "8K"},
+      {"zh": "超细节", "en": "ultra detailed"},
+      {"zh": "专业级", "en": "professional"},
+      {"zh": "杰作", "en": "masterpiece"},
+      {"zh": "大师之作", "en": "masterpiece"},
+      {"zh": "最佳质量", "en": "best quality"},
+      {"zh": "高度精细", "en": "highly detailed"},
+      {"zh": "照片级真实", "en": "photorealistic"},
+      {"zh": "超高清", "en": "ultra HD"},
+      {"zh": "焦点清晰", "en": "sharp focus"},
+      {"zh": "电影级灯光", "en": "cinematic lighting"},
+      {"zh": "获奖作品", "en": "award winning"},
+      {"zh": "ArtStation 热门", "en": "trending on ArtStation"},
+      {"zh": "虚幻引擎 5", "en": "unreal engine 5"},
+      {"zh": "OC 渲染", "en": "octane render"}
+    ]
+  },
+  {
+    "category": "色彩",
+    "words": [
+      {"zh": "鲜艳色彩", "en": "vibrant colors"},
+      {"zh": "柔和色调", "en": "soft tones"},
+      {"zh": "单色系", "en": "monochromatic"},
+      {"zh": "互补色", "en": "complementary colors"},
+      {"zh": "暖色调", "en": "warm tones"},
+      {"zh": "冷色调", "en": "cool tones"},
+      {"zh": "高对比度", "en": "high contrast"},
+      {"zh": "低饱和度", "en": "desaturated"},
+      {"zh": "莫兰迪色", "en": "Morandi colors"},
+      {"zh": "马卡龙色", "en": "pastel colors"},
+      {"zh": "霓虹色", "en": "neon colors"},
+      {"zh": "金属色", "en": "metallic"},
+      {"zh": "渐变色", "en": "gradient"},
+      {"zh": "复古色", "en": "vintage colors"},
+      {"zh": "自然色", "en": "natural colors"}
+    ]
+  },
+  {
+    "category": "氛围",
+    "words": [
+      {"zh": "神秘", "en": "mysterious"},
+      {"zh": "宁静", "en": "serene"},
+      {"zh": "激烈", "en": "intense"},
+      {"zh": "温馨", "en": "cozy"},
+      {"zh": "孤独", "en": "lonely"},
+      {"zh": "欢快", "en": "cheerful"},
+      {"zh": "压抑", "en": "oppressive"},
+      {"zh": "开阔", "en": "open"},
+      {"zh": "梦幻", "en": "dreamy"},
+      {"zh": "现实", "en": "realistic"},
+      {"zh": "未来感", "en": "futuristic"},
+      {"zh": "怀旧", "en": "nostalgic"},
+      {"zh": "史诗感", "en": "epic"},
+      {"zh": "亲密", "en": "intimate"},
+      {"zh": "庄严", "en": "solemn"}
+    ]
+  },
+  {
+    "category": "负向提示",
+    "words": [
+      {"zh": "低质量", "en": "low quality"},
+      {"zh": "模糊", "en": "blurry"},
+      {"zh": "水印", "en": "watermark"},
+      {"zh": "文字", "en": "text"},
+      {"zh": "畸形", "en": "deformed"},
+      {"zh": "多余手指", "en": "extra fingers"},
+      {"zh": "变形", "en": "distorted"},
+      {"zh": "低分辨率", "en": "low resolution"},
+      {"zh": "噪点", "en": "noisy"},
+      {"zh": "过度曝光", "en": "overexposed"},
+      {"zh": "曝光不足", "en": "underexposed"},
+      {"zh": "色差", "en": "color aberration"},
+      {"zh": "失真", "en": "distortion"},
+      {"zh": "重复元素", "en": "repetitive elements"},
+      {"zh": "不自然的阴影", "en": "unnatural shadows"}
+    ]
+  }
+]

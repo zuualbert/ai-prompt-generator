@@ -1,11 +1,59 @@
 [
   {
+    "id": "ce2d1c6f-85be-49d6-bb36-2d59d01c462d",
+    "input_zh": "一个女孩",
+    "output_en": "a young girl, fairy tale style, whimsical, bright colors, storybook illustration, magical, score_9, masterpiece, best quality, ultra high res",
+    "style": "童话风格",
+    "timestamp": "2026-03-21T00:31:22.606231",
+    "is_favorite": false
+  },
+  {
+    "id": "a4805acf-2f20-47eb-93d7-6c197d598c2e",
+    "input_zh": "一个女孩",
+    "output_en": "a young girl, natural pose, simple clothing, neutral expression, soft lighting, photorealistic, score_9, masterpiece, best quality, ultra high res",
+    "style": "梦幻风格",
+    "timestamp": "2026-03-21T00:16:11.051717",
+    "is_favorite": false
+  },
+  {
+    "id": "a2a46dc8-af57-4504-93e4-1cba39813be4",
+    "input_zh": "一个女孩",
+    "output_en": "a young girl, beautiful face, delicate features, natural expression, soft lighting, detailed portrait, score_9, masterpiece, best quality, ultra high res",
+    "style": "哥特风格",
+    "timestamp": "2026-03-21T00:15:07.874485",
+    "is_favorite": false
+  },
+  {
+    "id": "92bb27ce-597e-423d-8453-2afc25e3ce9d",
+    "input_zh": "一个女孩",
+    "output_en": "a young girl, natural pose, simple clothing, neutral expression, soft lighting, clean background, photorealistic, score_9, masterpiece, best quality, ultra high res",
+    "style": "哥特风格",
+    "timestamp": "2026-03-21T00:14:46.759260",
+    "is_favorite": false
+  },
+  {
+    "id": "6380624c-b82b-4b3f-81b0-6c7ee5eb9ba9",
+    "input_zh": "一个女孩",
+    "output_en": "a young girl, natural pose, simple clothing, soft lighting, clear background, photorealistic, score_9, masterpiece, best quality, ultra high res",
+    "style": "童话风格",
+    "timestamp": "2026-03-21T00:13:39.155114",
+    "is_favorite": false
+  },
+  {
+    "id": "6f36a261-baaa-43d4-9d79-289eb38b2dc8",
+    "input_zh": "一只猫",
+    "output_en": "a cat, cyberpunk style, neon lights, futuristic, high tech, dark atmosphere, score_9, masterpiece, best quality, ultra high res",
+    "style": "赛博朋克",
+    "timestamp": "2026-03-20T20:42:14.296003",
+    "is_favorite": false
+  },
+  {
     "id": "3c5ff8d9-52b2-4e23-aa00-640fda7fd1bb",
     "input_zh": "一只猫",
     "output_en": "a cat, sitting on a windowsill, fluffy fur, bright eyes, looking out the window, soft natural lighting, cozy indoor scene, detailed fur texture, score_9, masterpiece, best quality, ultra high res",
     "style": "赛博朋克",
     "timestamp": "2026-03-20T17:07:29.834141",
-    "is_favorite": true
+    "is_favorite": false
   },
   {
     "id": "092f2463-daf7-43e5-8848-e983032930d8",
