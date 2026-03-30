@@ -21,6 +21,7 @@ from security import (
     sanitize_html,
     require_json,
 )
+from logging_config import logger, log_error, log_info, log_warning
 
 app = Flask(__name__)
 
@@ -31,15 +32,60 @@ app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'config.yaml')
 TEMPLATES_PATH = os.path.join(os.path.dirname(__file__), 'data', 'templates.json')
 BUILTIN_TEMPLATES_PATH = os.path.join(os.path.dirname(__file__), 'data', 'builtin_templates.json')
+EXTENSIONS_PATH = os.path.join(os.path.dirname(__file__), 'extensions')
 
 # 初始化存储器
 history_store = HistoryStore()
 style_store = StyleStore()
 generator = None  # 延迟初始化
 
+# 拓展包数据
+extension_styles = []
+extension_words = []
+extension_templates = []
+
+
+def load_extensions():
+    """加载拓展包"""
+    global extension_styles, extension_words, extension_templates
+
+    if not os.path.exists(EXTENSIONS_PATH):
+        return
+
+    for entry in os.listdir(EXTENSIONS_PATH):
+        ext_path = os.path.join(EXTENSIONS_PATH, entry)
+        if not os.path.isdir(ext_path):
+            continue
+
+        init_file = os.path.join(ext_path, '__init__.py')
+        if not os.path.exists(init_file):
+            continue
+
+        try:
+            # 动态导入拓展包
+            import importlib.util
+            spec = importlib.util.spec_from_file_location(f"{entry}_ext", init_file)
+            ext_module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(ext_module)
+
+            if hasattr(ext_module, 'register'):
+                ext_data = ext_module.register()
+
+                # 合并拓展数据
+                if 'styles' in ext_data:
+                    extension_styles.extend(ext_data['styles'])
+                if 'words' in ext_data:
+                    extension_words.extend(ext_data['words'])
+                if 'templates' in ext_data:
+                    extension_templates.extend(ext_data['templates'])
+
+                print(f"[Extensions] 已加载拓展包：{entry}")
+        except Exception as e:
+            print(f"[Extensions] 加载拓展包 {entry} 失败：{e}")
+
 
 def load_templates():
-    """加载所有模板（内置 + 用户）"""
+    """加载所有模板（内置 + 用户 + 拓展包）"""
     # 加载内置模板（只读）
     builtin = []
     try:
@@ -56,8 +102,21 @@ def load_templates():
     except (FileNotFoundError, json.JSONDecodeError):
         user_templates = []
 
-    # 合并（内置在前，用户在后）
-    return builtin + user_templates
+    # 合并（内置在前，用户在后，拓展包在最后）
+    return builtin + user_templates + extension_templates
+
+
+def load_wordbank():
+    """加载词库（基础 + 拓展包）"""
+    base_words = []
+    try:
+        with open(os.path.join(os.path.dirname(__file__), 'data', 'wordbank.json'), 'r', encoding='utf-8') as f:
+            base_words = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        pass
+
+    # 合并拓展包词库
+    return base_words + extension_words
 
 
 def save_user_templates(templates):
@@ -69,15 +128,6 @@ def save_user_templates(templates):
         raise RuntimeError('保存失败：没有文件写入权限')
     except OSError as e:
         raise RuntimeError(f'保存失败：{str(e)}')
-
-
-def load_wordbank():
-    """加载词库"""
-    try:
-        with open(os.path.join(os.path.dirname(__file__), 'data', 'wordbank.json'), 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return []
 
 
 def get_config():
@@ -114,7 +164,14 @@ def index():
     """主页面"""
     config = get_config()
     styles = style_store.get_all()
-    return render_template('index.html', config=config, styles=styles)
+
+    # 添加拓展包风格
+    if extension_styles:
+        styles = styles + extension_styles
+
+    wordbank = load_wordbank()
+
+    return render_template('index.html', config=config, styles=styles, wordbank=wordbank)
 
 
 # ==================== API 路由 ====================
@@ -137,6 +194,7 @@ def api_generate():
         pos_text = data.get('positive', '').strip()
         neg_text = data.get('negative', '').strip()
         style = data.get('style', '无')
+        styles = data.get('styles', None)  # 支持多风格
 
         # 长度验证
         if len(pos_text) > MAX_CONTENT_LENGTH // 2:  # 最多 500KB
@@ -148,17 +206,36 @@ def api_generate():
         for field_name, value in [('positive', pos_text), ('negative', neg_text), ('style', style)]:
             has_xss, desc = detect_xss(value)
             if has_xss:
+                log_warning(f'XSS detected in {field_name}', field=field_name, description=desc)
                 return jsonify({'error': f'{field_name} 包含不安全内容：{desc}'}), 400
+
+        # 多风格 XSS 检测
+        if styles:
+            for s in styles:
+                has_xss, desc = detect_xss(s)
+                if has_xss:
+                    log_warning('XSS detected in style name', style=s, description=desc)
+                    return jsonify({'error': f'风格名称包含不安全内容：{desc}'}), 400
 
         if not pos_text:
             return jsonify({'error': '请输入 Positive Prompt 描述'}), 400
 
         gen = get_generator()
-        pos_english = gen.generate(pos_text, style, prompt_type='positive')
-        neg_english = gen.generate(neg_text, style, prompt_type='negative')
+
+        # 支持多风格
+        if styles and len(styles) > 1:
+            log_info('Generating with multiple styles', styles=styles, input_length=len(pos_text))
+            pos_english = gen.generate_with_styles(pos_text, styles, prompt_type='positive')
+            neg_english = gen.generate_with_styles(neg_text, styles, prompt_type='negative')
+            style_display = ' + '.join(styles)
+        else:
+            log_info('Generating with single style', style=style, input_length=len(pos_text))
+            pos_english = gen.generate(pos_text, style, prompt_type='positive')
+            neg_english = gen.generate(neg_text, style, prompt_type='negative')
+            style_display = style
 
         # 保存到历史
-        history_store.add(pos_text, pos_english, style)
+        history_store.add(pos_text, pos_english, style_display)
 
         return jsonify({
             'success': True,
@@ -168,9 +245,57 @@ def api_generate():
 
     except RuntimeError as e:
         # 历史存储错误（权限、磁盘等）
+        log_error(f'Runtime error in generate: {str(e)}', exception=e)
         return jsonify({'error': str(e)}), 503
     except Exception as e:
+        log_error(f'Unexpected error in generate: {str(e)}', exception=e)
         return jsonify({'error': '生成失败：' + str(e)}), 500
+
+
+@app.route('/api/rate', methods=['POST'])
+def api_rate_prompt():
+    """对生成的 prompt 进行质量评分"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'chinese': str, 'english': str, 'style': str},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        chinese = data.get('chinese', '').strip()
+        english = data.get('english', '').strip()
+        style = data.get('style', '无')
+
+        # 长度验证
+        if len(chinese) > 2000:
+            return jsonify({'error': '中文描述过长'}), 400
+        if len(english) > 5000:
+            return jsonify({'error': '英文 prompt 过长'}), 400
+
+        # XSS 检测
+        for field_name, value in [('chinese', chinese), ('english', english)]:
+            has_xss, desc = detect_xss(value)
+            if has_xss:
+                return jsonify({'error': f'{field_name} 包含不安全内容：{desc}'}), 400
+
+        if not chinese or not english:
+            return jsonify({'error': '中文描述和英文 prompt 不能为空'}), 400
+
+        gen = get_generator()
+        rating = gen.rate_prompt(chinese, english, style)
+
+        return jsonify({
+            'success': True,
+            'rating': rating
+        })
+
+    except Exception as e:
+        return jsonify({'error': '评分失败：' + str(e)}), 500
 
 
 @app.route('/api/history', methods=['GET'])
@@ -374,36 +499,42 @@ def api_test_connection():
 @app.errorhandler(413)
 def request_entity_too_large(error):
     """处理请求体过大的错误"""
+    log_warning('Request entity too large', content_length=request.content_length)
     return jsonify({'error': f'请求体过大，最大支持 {MAX_CONTENT_LENGTH // 1024 // 1024}MB'}), 413
 
 
 @app.errorhandler(414)
 def request_uri_too_large(error):
     """处理请求 URI 过大的错误"""
+    log_warning('Request URI too long')
     return jsonify({'error': '请求 URI 过长'}), 414
 
 
 @app.errorhandler(500)
 def internal_server_error(error):
     """处理内部错误"""
+    log_error('Internal server error', exception=error)
     return jsonify({'error': '服务器内部错误'}), 500
 
 
 @app.errorhandler(404)
 def not_found(error):
     """处理 404 错误"""
+    log_warning('Resource not found', path=request.path)
     return jsonify({'error': '资源未找到'}), 404
 
 
 @app.errorhandler(405)
 def method_not_allowed(error):
     """处理方法不允许的错误"""
+    log_warning('Method not allowed', method=request.method, path=request.path)
     return jsonify({'error': '方法不允许'}), 405
 
 
 @app.errorhandler(408)
 def request_timeout(error):
     """处理请求超时的错误"""
+    log_warning('Request timeout', path=request.path)
     return jsonify({'error': '请求超时'}), 408
 
 
@@ -494,6 +625,86 @@ def api_batch_generate():
         return jsonify({'error': str(e)}), 500
 
 
+@app.route('/api/batch/stream', methods=['POST'])
+def api_batch_generate_stream():
+    """批量生成 - SSE 实时进度推送"""
+    from flask import Response
+    import queue
+    import json
+
+    def generate_stream():
+        try:
+            data = request.json
+
+            # 验证
+            lines = data.get('lines', [])
+            style = data.get('style', '无')
+            mode = data.get('mode', 'serial')  # 流式只支持串行
+            concurrency = data.get('concurrency', 1)
+
+            if not lines or len(lines) > 50:
+                yield f"data: {json.dumps({'error': '无效的输入数量'})}\n\n"
+                return
+
+            total = len(lines)
+            gen = get_generator()
+            success_count = 0
+            fail_count = 0
+
+            # 发送开始事件
+            yield f"data: {json.dumps({'type': 'start', 'total': total})}\n\n"
+
+            for i, line in enumerate(lines):
+                try:
+                    result = gen.generate(line.strip(), style, 'positive')
+                    success_count += 1
+
+                    # 保存到历史
+                    history_store.add(line, result, style)
+
+                    # 发送进度事件
+                    progress_data = {
+                        'type': 'progress',
+                        'index': i + 1,
+                        'total': total,
+                        'success': True,
+                        'input': line[:50] + '...' if len(line) > 50 else line,
+                        'output': result[:100] + '...' if len(result) > 100 else result,
+                        'successCount': success_count,
+                        'failCount': fail_count
+                    }
+                    yield f"data: {json.dumps(progress_data, ensure_ascii=False)}\n\n"
+
+                except Exception as e:
+                    fail_count += 1
+                    progress_data = {
+                        'type': 'progress',
+                        'index': i + 1,
+                        'total': total,
+                        'success': False,
+                        'input': line[:50] + '...' if len(line) > 50 else line,
+                        'error': str(e),
+                        'successCount': success_count,
+                        'failCount': fail_count
+                    }
+                    yield f"data: {json.dumps(progress_data, ensure_ascii=False)}\n\n"
+
+            # 发送完成事件
+            yield f"data: {json.dumps({'type': 'complete', 'total': total, 'successCount': success_count, 'failCount': fail_count})}\n\n"
+
+        except Exception as e:
+            yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
+
+    return Response(
+        generate_stream(),
+        mimetype='text/event-stream',
+        headers={
+            'Cache-Control': 'no-cache',
+            'X-Accel-Buffering': 'no'
+        }
+    )
+
+
 # ==================== 模板库 API ====================
 
 @app.route('/api/templates', methods=['GET'])
@@ -572,14 +783,14 @@ def api_save_template():
 
         # 创建新模板
         import uuid
-        from datetime import datetime
+        from datetime import datetime, timezone
         new_template = {
             'id': str(uuid.uuid4()),
             'name': name,
             'content': content,
             'category': category,
             'tags': tags,
-            'createdAt': datetime.utcnow().isoformat() + 'Z',
+            'createdAt': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
             'isBuiltIn': False
         }
 
@@ -730,6 +941,12 @@ if __name__ == '__main__':
     print("=" * 50)
     print("  AI Prompt Generator - Web Version")
     print("=" * 50)
+
+    # 加载拓展包
+    print("\n[Extensions] 正在加载拓展包...")
+    load_extensions()
+    print(f"[Extensions] 已加载 {len(extension_styles)} 个风格，{len(extension_words)} 组词汇，{len(extension_templates)} 个模板\n")
+
     print(f"  启动服务器...")
     print(f"  访问地址：http://localhost:5000")
     print("=" * 50)
