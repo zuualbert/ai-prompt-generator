@@ -255,7 +255,7 @@
 
 ---
 
-**最后更新：** 2026-03-30 (Eng Review 完成)
+**最后更新：** 2026-03-31 (风格系统重构完成)
 
 ---
 
@@ -263,11 +263,9 @@
 
 | 状态 | 数量 |
 |------|------|
-| ✅ COMPLETED | 13 |
+| ✅ COMPLETED | 20 |
 | ⏸️ DEFERRED | 0 |
-| 📝 PENDING | 0 |
-
-**所有 TODO 已完成！**
+| 📝 PENDING | 1 |
 
 ---
 
@@ -488,11 +486,83 @@
 
 ---
 
+### TODO-021: 新增 API 测试覆盖
+- **优先级：** P1
+- **工作量：** M（CC ~30 分钟）
+- **依赖：** 无
+- **描述：** 为新增的 5 个 API 编写测试用例
+- **为什么：** 新 API 缺少测试覆盖，回归风险高
+- **收益：**
+  - 防止回归
+  - 提高代码信心
+- **成本/风险：**
+  - 需编写 ~15 个新测试用例
+- **涉及 API：**
+  - `/api/enhance` - Prompt 增强
+  - `/api/smart-negative` - 智能 Negative 生成
+  - `/api/dual-generate` - 双版本生成
+  - `/api/suggest` - 实时建议
+  - `/api/style-preview` - 风格预览
+- **状态：** COMPLETED (2026-03-31)
+- **修复详情：**
+  - 创建 test_optimization.py，包含 27 个新测试
+  - 测试覆盖：Enhance API（5）、SmartNegative API（5）、DualGenerate API（6）、Suggest API（4）、StylePreview API（5）、Fallback（2）
+  - 总测试数：57 → 84
+
+---
+
+## 2026-03-31 新增功能（风格系统重构）
+
+### TODO-022: 风格下拉菜单重构
+- **优先级：** P1
+- **工作量：** M（CC ~30 分钟）
+- **依赖：** 无
+- **描述：** 将风格折叠按钮改为下拉菜单（分类→风格两步选择）
+- **为什么：** 60+ 风格太多，折叠按钮界面混乱
+- **收益：**
+  - 界面更清爽
+  - 选择更精准
+  - 减少视觉负担
+- **成本/风险：**
+  - 需重构前端选择逻辑
+  - 需更新 CSS 样式
+- **状态：** COMPLETED (2026-03-31)
+- **修复详情：**
+  - HTML: 折叠按钮改为下拉菜单（分类选择 + 风格选择）
+  - JS: initStyleDropdown(), onStyleCategoryChange(), onStyleNameChange()
+  - CSS: 新增下拉菜单样式、当前风格显示样式
+  - 数据预加载: 风格数据嵌入 HTML
+
+---
+
+### TODO-023: 风格库大规模扩展
+- **优先级：** P1
+- **工作量：** M（CC ~20 分钟）
+- **依赖：** 无
+- **描述：** 基于 Gemini 深度研究报告，添加 60+ 新风格
+- **为什么：** 原风格覆盖偏传统，缺少现代绘画主流风格
+- **收益：**
+  - 覆盖动漫细分（吉卜力、新海诚、京阿尼等）
+  - 覆盖 Pixiv 热门画师（Wlop、Ask、KE-TA 等）
+  - 覆盖 Niji/MJ 参数风格
+  - 覆盖画法技法、游戏设计等
+- **成本/风险：**
+  - 需整理风格数据
+  - 需为每个风格添加 description 字段
+- **状态：** COMPLETED (2026-03-31)
+- **修复详情：**
+  - style_store.py: 新增 60+ BUILTIN_STYLES
+  - 每个风格添加 description 字段（悬停显示说明）
+  - 分类：动漫细分、Pixiv画师、Niji参数、MJ参数、画法技法、游戏设计
+  - prompt_generator.py: 同步更新 STYLE_PROMPTS
+
+---
+
 ## 📊 状态统计
 
 | 状态 | 数量 |
 |------|------|
-| ✅ COMPLETED | 20 |
+| ✅ COMPLETED | 23 |
 | ⏸️ DEFERRED | 0 |
 | 📝 PENDING | 0 |
 
