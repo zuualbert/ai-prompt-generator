@@ -690,4 +690,79 @@
 
 ---
 
-**最后更新：** 2026-03-31 (Phase 1 MVP 完成)
+## Phase 2 TODO (2026-03-31)
+
+### TODO-028: 主题切换功能
+- **优先级：** P1
+- **工作量：** S（CC ~15 分钟）
+- **依赖：** 无
+- **描述：** 添加深色/浅色/自动三种主题模式，使用 CSS custom properties 实现
+- **为什么：** 满足不同用户的视觉偏好，提升用户体验
+- **收益：**
+  - 支持深色模式（夜间使用友好）
+  - 支持浅色模式（白天使用友好）
+  - 自动跟随系统设置
+- **成本/风险：**
+  - 需重构 CSS 变量体系
+  - 需处理图标和背景适配
+- **状态：** COMPLETED (2026-03-31)
+- **修复详情：**
+  - CSS: 新增 `[data-theme="light"]` 和 `[data-theme="dark"]` 变量集
+  - HTML: 新增主题切换按钮 `<button id="themeToggle">🌙</button>`
+  - JS: initTheme(), applyTheme(), toggleTheme() 函数
+  - LocalStorage: 持久化主题偏好
+
+---
+
+### TODO-029: 历史管理增强
+- **优先级：** P1
+- **工作量：** M（CC ~30 分钟）
+- **依赖：** TODO-028
+- **描述：** 为历史记录添加标签功能，支持标签分类、搜索和筛选
+- **为什么：** 历史记录数量多时，用户需要更好的组织方式
+- **收益：**
+  - 为历史记录添加标签
+  - 按标签搜索和筛选
+  - 侧边栏显示所有标签
+- **成本/风险：**
+  - 需修改 HistoryStore 数据结构
+  - 需添加标签管理 UI
+- **状态：** COMPLETED (2026-03-31)
+- **修复详情：**
+  - history_store.py: HistoryItem 添加 tags 字段，新增 add_tag/remove_tag/get_by_tag/search_by_tags/get_all_tags 方法
+  - app.py: 新增 5 个标签 API 端点 (/api/history/<id>/tags, /api/history/tags, /api/history/search/tags)
+  - security.py: 新增 validate_field() 函数
+  - HTML: 新增添加标签模态框、侧边栏标签区域
+  - CSS: 新增标签样式（.tag-badge, .sidebar-tags 等）
+  - JS: 新增标签管理函数（showAddTagModal, addTag, removeTag, loadSidebarTags, renderSidebarTags, searchByTag 等）
+
+---
+
+### TODO-030: 多语言支持
+- **优先级：** P2
+- **工作量：** M（CC ~30 分钟）
+- **依赖：** 无
+- **描述：** 支持英文、日文等其他语言输入，自动检测并转换
+- **为什么：** 扩展用户群体，支持非中文用户
+- **收益：**
+  - 支持英文输入直接生成
+  - 支持日文输入转换
+  - 自动检测输入语言
+- **成本/风险：**
+  - 需修改 prompt 生成逻辑
+  - 需处理多语言输入检测
+- **状态：** PENDING
+
+---
+
+**最后更新：** 2026-03-31 (Phase 2 TODO-028/029 完成)
+
+---
+
+## 📊 状态统计
+
+| 状态 | 数量 |
+|------|------|
+| ✅ COMPLETED | 29 |
+| ⏸️ DEFERRED | 0 |
+| 📝 PENDING | 1 |

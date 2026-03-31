@@ -28,6 +28,16 @@
                 </label>
             </div>
 
+            <div class="sidebar-tags" id="sidebarTags">
+                <div class="sidebar-tags-header">
+                    <span>🏷️ 标签</span>
+                    <button class="btn-icon-small" id="refreshTags" title="刷新标签">↻</button>
+                </div>
+                <div class="sidebar-tags-list" id="sidebarTagsList">
+                    <!-- 动态加载标签 -->
+                </div>
+            </div>
+
             <div class="history-list" id="historyList">
                 <!-- 动态加载 -->
             </div>
@@ -51,6 +61,7 @@
                     <button class="btn btn-ghost" id="openTemplates">📋 模板库</button>
                     <button class="btn btn-ghost" id="openWordbank">🔤 词库</button>
                     <button class="btn btn-ghost" id="openBatch">📦 批量生成</button>
+                    <button class="btn btn-icon" id="themeToggle" title="切换主题">🌙</button>
                     <button class="btn btn-ghost" id="openSettings">⚙️ 设置</button>
                 </div>
             </header>
@@ -346,6 +357,26 @@
                         <span class="export-hint">纯文本格式，便于复制粘贴</span>
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加标签模态框 -->
+    <div class="modal" id="addTagModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>🏷️ 添加标签</h2>
+                <button class="btn-close" onclick="closeAddTagModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <input type="text" id="addTagInput" class="form-input" placeholder="输入标签名称" maxlength="50">
+                    <small class="form-hint">按 Enter 快速添加</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeAddTagModal()">取消</button>
+                <button class="btn btn-primary" onclick="addTag()">添加</button>
             </div>
         </div>
     </div>

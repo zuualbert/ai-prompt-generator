@@ -8,6 +8,7 @@ import os
 import json
 import yaml
 from flask import Flask, render_template, request, jsonify
+from dataclasses import asdict
 from prompt_generator import PromptGenerator
 from history_store import HistoryStore
 from style_store import StyleStore
@@ -18,6 +19,7 @@ from security import (
     validate_request,
     validate_json_schema,
     validate_api_key,
+    validate_field,
     detect_xss,
     detect_path_traversal,
     sanitize_html,
@@ -387,6 +389,101 @@ def api_clear_history():
         return jsonify({'success': True, 'deleted': deleted})
     except RuntimeError as e:
         return jsonify({'error': str(e)}), 503
+
+
+@app.route('/api/history/<item_id>/tags', methods=['GET'])
+def api_get_history_tags(item_id):
+    """获取历史记录的标签"""
+    # 验证 ID 格式
+    is_valid, error = validate_id(item_id)
+    if not is_valid:
+        return jsonify({'error': error}), 400
+
+    for item in history_store.history:
+        if item.id == item_id:
+            return jsonify({'success': True, 'tags': item.tags})
+    return jsonify({'error': '历史记录不存在'}), 404
+
+
+@app.route('/api/history/<item_id>/tags', methods=['POST'])
+def api_add_history_tag(item_id):
+    """为历史记录添加标签"""
+    # 验证 ID 格式
+    is_valid, error = validate_id(item_id)
+    if not is_valid:
+        return jsonify({'error': error}), 400
+
+    data = request.json
+    if not data:
+        return jsonify({'error': '缺少请求数据'}), 400
+
+    tag = data.get('tag', '')
+    # 验证标签（长度限制 + XSS 检测）
+    is_valid, error = validate_field(tag, 'tag', max_length=50)
+    if not is_valid:
+        return jsonify({'error': error}), 400
+
+    try:
+        item = history_store.add_tag(item_id, tag)
+        if item:
+            return jsonify({'success': True, 'tags': item.tags})
+        return jsonify({'error': '历史记录不存在'}), 404
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 503
+
+
+@app.route('/api/history/<item_id>/tags/<tag>', methods=['DELETE'])
+def api_remove_history_tag(item_id, tag):
+    """从历史记录移除标签"""
+    # 验证 ID 格式
+    is_valid, error = validate_id(item_id)
+    if not is_valid:
+        return jsonify({'error': error}), 400
+
+    # 验证标签
+    is_valid, error = validate_field(tag, 'tag', max_length=50)
+    if not is_valid:
+        return jsonify({'error': error}), 400
+
+    try:
+        item = history_store.remove_tag(item_id, tag)
+        if item:
+            return jsonify({'success': True, 'tags': item.tags})
+        return jsonify({'error': '历史记录不存在'}), 404
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 503
+
+
+@app.route('/api/history/tags', methods=['GET'])
+def api_get_all_tags():
+    """获取所有标签（按使用频率排序）"""
+    tags = history_store.get_all_tags()
+    return jsonify({'success': True, 'tags': tags})
+
+
+@app.route('/api/history/search/tags', methods=['POST'])
+def api_search_by_tags():
+    """按标签搜索历史记录"""
+    data = request.json
+    if not data:
+        return jsonify({'error': '缺少请求数据'}), 400
+
+    tags = data.get('tags', [])
+    if not isinstance(tags, list):
+        return jsonify({'error': 'tags 必须是数组'}), 400
+
+    # 验证每个标签
+    for tag in tags:
+        is_valid, error = validate_field(tag, 'tag', max_length=50)
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+    items = history_store.search_by_tags(tags)
+    return jsonify({
+        'success': True,
+        'items': [asdict(item) for item in items],
+        'count': len(items)
+    })
 
 
 @app.route('/api/config', methods=['GET'])

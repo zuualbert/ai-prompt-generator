@@ -20,6 +20,11 @@ class HistoryItem:
     style: str
     timestamp: str
     is_favorite: bool = False
+    tags: List[str] = None  # 标签列表
+
+    def __post_init__(self):
+        if self.tags is None:
+            self.tags = []
 
     @classmethod
     def create(cls, input_zh: str, output_en: str, style: str = "无") -> "HistoryItem":
@@ -31,7 +36,8 @@ class HistoryItem:
             output_en=output_en,
             style=style,
             timestamp=datetime.now().isoformat(),
-            is_favorite=False
+            is_favorite=False,
+            tags=[]
         )
 
 
@@ -213,3 +219,85 @@ class HistoryStore:
     def count(self) -> int:
         """历史记录总数"""
         return len(self.history)
+
+    def add_tag(self, item_id: str, tag: str) -> Optional[HistoryItem]:
+        """
+        为历史记录添加标签
+
+        Args:
+            item_id: 历史记录 ID
+            tag: 标签名称
+
+        Returns:
+            更新后的历史记录项，如果未找到则返回 None
+        """
+        if not tag or not tag.strip():
+            return None
+        tag = tag.strip()
+        for item in self.history:
+            if item.id == item_id:
+                if tag not in item.tags:
+                    item.tags.append(tag)
+                    self.save()
+                return item
+        return None
+
+    def remove_tag(self, item_id: str, tag: str) -> Optional[HistoryItem]:
+        """
+        从历史记录移除标签
+
+        Args:
+            item_id: 历史记录 ID
+            tag: 标签名称
+
+        Returns:
+            更新后的历史记录项，如果未找到则返回 None
+        """
+        for item in self.history:
+            if item.id == item_id:
+                if tag in item.tags:
+                    item.tags.remove(tag)
+                    self.save()
+                return item
+        return None
+
+    def get_by_tag(self, tag: str) -> List[HistoryItem]:
+        """
+        获取包含指定标签的历史记录
+
+        Args:
+            tag: 标签名称
+
+        Returns:
+            包含该标签的历史记录列表
+        """
+        return [item for item in self.history if tag in item.tags]
+
+    def search_by_tags(self, tags: List[str]) -> List[HistoryItem]:
+        """
+        搜索包含任意指定标签的历史记录（OR 逻辑）
+
+        Args:
+            tags: 标签列表
+
+        Returns:
+            包含任意标签的历史记录列表
+        """
+        if not tags:
+            return []
+        return [item for item in self.history if any(tag in item.tags for tag in tags)]
+
+    def get_all_tags(self) -> List[str]:
+        """
+        获取所有已使用的标签（按使用频率排序）
+
+        Returns:
+            标签列表，按使用频率降序排列
+        """
+        tag_counts = {}
+        for item in self.history:
+            for tag in item.tags:
+                tag_counts[tag] = tag_counts.get(tag, 0) + 1
+        # 按使用频率降序排序
+        sorted_tags = sorted(tag_counts.items(), key=lambda x: x[1], reverse=True)
+        return [tag for tag, count in sorted_tags]

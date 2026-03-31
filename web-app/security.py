@@ -69,6 +69,37 @@ def validate_required(value, field_name):
     return True, None
 
 
+def validate_field(value, field_name, max_length=None, required=False):
+    """
+    综合字段验证
+
+    Args:
+        value: 字段值
+        field_name: 字段名（用于错误消息）
+        max_length: 最大长度（可选）
+        required: 是否必填（可选）
+
+    Returns:
+        (is_valid, error_message)
+    """
+    if required:
+        is_valid, error = validate_required(value, field_name)
+        if not is_valid:
+            return False, error
+
+    if max_length and value:
+        is_valid, error = validate_string_length(value, max_length, field_name)
+        if not is_valid:
+            return False, error
+
+    # XSS 检测
+    if value and isinstance(value, str):
+        if detect_xss(value):
+            return False, f"{field_name} 包含不安全内容"
+
+    return True, None
+
+
 def validate_json_schema(data, schema, strict=False):
     """
     验证 JSON schema

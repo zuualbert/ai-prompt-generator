@@ -158,6 +158,36 @@ function clearStyleSelection() {
     $('styleNameSelect').disabled = true;
 }
 
+// ==================== Theme Toggle ====================
+
+const THEMES = ['dark', 'light', 'auto'];
+const THEME_ICONS = { dark: '🌙', light: '☀️', auto: '🔄' };
+let currentThemeIndex = 0;
+
+function initTheme() {
+    // 从 localStorage 读取主题偏好
+    const savedTheme = localStorage.getItem('theme') || 'auto';
+    currentThemeIndex = THEMES.indexOf(savedTheme);
+    applyTheme(savedTheme);
+}
+
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    updateThemeIcon(theme);
+    localStorage.setItem('theme', theme);
+}
+
+function updateThemeIcon(theme) {
+    $('themeToggle').textContent = THEME_ICONS[theme];
+    $('themeToggle').title = `当前主题: ${theme === 'dark' ? '深色' : theme === 'light' ? '浅色' : '自动'}`;
+}
+
+function toggleTheme() {
+    currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+    applyTheme(THEMES[currentThemeIndex]);
+    showStatus(`主题切换为: ${THEMES[currentThemeIndex] === 'dark' ? '深色' : THEMES[currentThemeIndex] === 'light' ? '浅色' : '自动'}`, 'success');
+}
+
 // ==================== Generate Prompt ====================
 async function generatePrompt() {
     if (isGenerating) return;
@@ -351,6 +381,21 @@ function renderHistory(items) {
     items.forEach(item => {
         const div = document.createElement('div');
         div.className = 'history-item';
+        // 构建标签 HTML
+        const tagsHtml = (item.tags && item.tags.length > 0)
+            ? `<div class="history-tags">
+                ${item.tags.map(tag => `
+                    <span class="tag-badge" data-tag="${escapeHtml(tag)}">
+                        ${escapeHtml(tag)}
+                        <button class="tag-remove" onclick="removeTag('${item.id}', '${escapeHtml(tag)}')" title="移除标签">×</button>
+                    </span>
+                `).join('')}
+                <button class="tag-add-btn" onclick="showAddTagModal('${item.id}')" title="添加标签">+</button>
+            </div>`
+            : `<div class="history-tags">
+                <button class="tag-add-btn" onclick="showAddTagModal('${item.id}')" title="添加标签">+ 添加标签</button>
+            </div>`;
+
         div.innerHTML = `
             <div class="history-item-header">
                 <div class="history-item-zh">${escapeHtml(item.input_zh)}</div>
@@ -364,6 +409,7 @@ function renderHistory(items) {
                 </div>
             </div>
             <div class="history-item-en">${escapeHtml(item.output_en)}</div>
+            ${tagsHtml}
             <div class="history-item-meta">
                 <span class="history-time">${formatTime(item.timestamp)}</span>
                 <button class="btn-reuse" onclick="reuseHistory('${item.id}')">重用</button>
@@ -416,6 +462,148 @@ async function clearHistory() {
     } catch (err) {
         console.error('Failed to clear history:', err);
     }
+}
+
+// ==================== Tag Management ====================
+let currentTagItemId = null;
+
+function showAddTagModal(itemId) {
+    currentTagItemId = itemId;
+    $('addTagInput').value = '';
+    $('addTagModal').classList.add('show');
+    $('addTagInput').focus();
+}
+
+function closeAddTagModal() {
+    $('addTagModal').classList.remove('show');
+    currentTagItemId = null;
+}
+
+async function addTag() {
+    const tag = $('addTagInput').value.trim();
+    if (!tag) {
+        showStatus('请输入标签名称', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/history/${currentTagItemId}/tags`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tag })
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            closeAddTagModal();
+            loadHistory();
+            showStatus('标签已添加', 'success');
+        } else {
+            showStatus(result.error || '添加标签失败', 'error');
+        }
+    } catch (err) {
+        console.error('Failed to add tag:', err);
+        showStatus('添加标签失败', 'error');
+    }
+}
+
+async function removeTag(itemId, tag) {
+    try {
+        const response = await fetch(`/api/history/${itemId}/tags/${encodeURIComponent(tag)}`, {
+            method: 'DELETE'
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            loadHistory();
+            showStatus('标签已移除', 'success');
+        } else {
+            showStatus(result.error || '移除标签失败', 'error');
+        }
+    } catch (err) {
+        console.error('Failed to remove tag:', err);
+        showStatus('移除标签失败', 'error');
+    }
+}
+
+async function searchByTag(tag) {
+    try {
+        const response = await fetch('/api/history/search/tags', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tags: [tag] })
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            renderHistory(result.items);
+            $('historyCount').textContent = `按标签 "${tag}" 搜索到 ${result.count} 条`;
+            // 高亮选中的标签
+            highlightSidebarTag(tag);
+        }
+    } catch (err) {
+        console.error('Failed to search by tag:', err);
+        showStatus('搜索失败', 'error');
+    }
+}
+
+let currentActiveTag = null;
+
+async function loadSidebarTags() {
+    try {
+        const response = await fetch('/api/history/tags');
+        const result = await response.json();
+        if (result.success) {
+            renderSidebarTags(result.tags);
+        }
+    } catch (err) {
+        console.error('Failed to load tags:', err);
+    }
+}
+
+function renderSidebarTags(tags) {
+    const container = $('sidebarTagsList');
+    container.innerHTML = '';
+
+    if (tags.length === 0) {
+        container.innerHTML = '<span class="no-tags-hint">暂无标签</span>';
+        return;
+    }
+
+    tags.forEach(tag => {
+        const span = document.createElement('span');
+        span.className = 'sidebar-tag-item';
+        span.textContent = tag;
+        span.onclick = () => {
+            if (currentActiveTag === tag) {
+                // 取消选中，显示全部
+                clearTagFilter();
+            } else {
+                searchByTag(tag);
+            }
+        };
+        container.appendChild(span);
+    });
+}
+
+function highlightSidebarTag(tag) {
+    // 移除之前的激活状态
+    const items = $('sidebarTagsList').querySelectorAll('.sidebar-tag-item');
+    items.forEach(item => item.classList.remove('active'));
+
+    // 添加新的激活状态
+    const targetItem = Array.from(items).find(item => item.textContent === tag);
+    if (targetItem) {
+        targetItem.classList.add('active');
+        currentActiveTag = tag;
+    }
+}
+
+function clearTagFilter() {
+    currentActiveTag = null;
+    const items = $('sidebarTagsList').querySelectorAll('.sidebar-tag-item');
+    items.forEach(item => item.classList.remove('active'));
+    loadHistory();
 }
 
 // ==================== Settings Modal ====================
@@ -852,6 +1040,7 @@ function initSidebar() {
 
 // ==================== Initialize ====================
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme(); // 初始化主题
     initStyleDropdown();
     initQuickTags();
     initSidebar();
@@ -860,6 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initModalBackdrop();
     initModalEscape();
     loadHistory();
+    loadSidebarTags(); // 加载标签列表
 
     // Button listeners
     $('generateBtn').addEventListener('click', generatePrompt);
@@ -878,6 +1068,10 @@ document.addEventListener('DOMContentLoaded', () => {
     $('testConnection').addEventListener('click', testConnection);
     $('startBatch').addEventListener('click', startBatch);
     $('batchInput').addEventListener('input', updateBatchLineCount);
+    $('themeToggle').addEventListener('click', toggleTheme); // 主题切换
+
+    // 标签相关
+    $('refreshTags').addEventListener('click', loadSidebarTags);
 
     // 新功能按钮
     $('enhancePosBtn').addEventListener('click', enhancePrompt);
@@ -906,6 +1100,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Quality level slider
     $('qualityLevel').addEventListener('input', (e) => {
         $('qualityLevelValue').textContent = e.target.value;
+    });
+
+    // 添加标签输入框 Enter 键
+    $('addTagInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            addTag();
+        }
     });
 
     // 延迟初始化风格下拉菜单
