@@ -46,12 +46,14 @@ const Utils = (function() {
     }
 
     // ==================== Status Helpers ====================
-    function showStatus(message, type = 'loading') {
+    function showStatus(message, type = '') {
         const statusEl = $('statusText');
         if (statusEl) {
             statusEl.textContent = message;
             statusEl.className = '';
-            statusEl.classList.add(type);
+            if (type) {
+                statusEl.classList.add(type);
+            }
         }
     }
 
@@ -68,6 +70,30 @@ const Utils = (function() {
         if (modal) {
             modal.classList.remove('show');
         }
+    }
+
+    // 点击遮罩关闭模态框
+    function initModalBackdrop() {
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                // 只有点击遮罩层本身（不是内容区域）才关闭
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+    }
+
+    // ESC 键关闭模态框
+    function initModalEscape() {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const openModal = document.querySelector('.modal.show');
+                if (openModal) {
+                    openModal.classList.remove('show');
+                }
+            }
+        });
     }
 
     // ==================== API Helpers ====================
@@ -100,6 +126,8 @@ const Utils = (function() {
         showStatus,
         openModal,
         closeModal,
+        initModalBackdrop,
+        initModalEscape,
         apiGet,
         apiPost,
         apiDelete

@@ -36,12 +36,12 @@ class PromptGenerator:
         "写实照片": {"prompt": "photorealistic, highly detailed, professional photography, natural lighting", "category": "摄影"},
         # 艺术绘画
         "动漫风格": {"prompt": "anime style, vibrant colors, clean lines, Japanese animation style", "category": "艺术绘画"},
-        "油画": {"prompt": "oil painting, textured brush strokes, classical art style", "category": "艺术绘画"},
+        "油画": {"prompt": "oil painting, textured brushstrokes, classical art style", "category": "艺术绘画"},
         "水彩画": {"prompt": "watercolor painting, soft edges, translucent layers, delicate brushwork, dreamy atmosphere", "category": "艺术绘画"},
         "素描": {"prompt": "pencil sketch, black and white, fine lines, shading, hand drawn", "category": "艺术绘画"},
         "中国风": {"prompt": "Chinese traditional style, ink wash painting, elegant brushwork, oriental aesthetic", "category": "艺术绘画"},
         "印象派": {"prompt": "Impressionism style, visible brushstrokes, emphasis on light, Monet inspired", "category": "艺术绘画"},
-        "超现实主义": {"prompt": "surrealism, dreamlike, impossible geometry, Salvador Dali style, mind-bending", "category": "艺术绘画"},
+        "超现实主义": {"prompt": "surrealism, dreamlike, impossible geometry, Salvador Dalí style, mind-bending", "category": "艺术绘画"},
         "哥特风格": {"prompt": "gothic style, dark atmosphere, ornate details, medieval, mysterious", "category": "艺术绘画"},
         "洛可可风格": {"prompt": "Rococo style, ornate decoration, pastel colors, elegant, 18th century French", "category": "艺术绘画"},
         "装饰艺术": {"prompt": "Art Deco style, geometric patterns, luxurious materials, 1920s elegance", "category": "艺术绘画"},
@@ -50,10 +50,11 @@ class PromptGenerator:
         "赛博朋克": {"prompt": "cyberpunk, neon lights, futuristic, high tech, dark atmosphere", "category": "现代设计"},
         "蒸汽朋克": {"prompt": "steampunk, brass and copper, gears, Victorian era, industrial aesthetic", "category": "现代设计"},
         "波普艺术": {"prompt": "pop art, bold colors, comic book style, Andy Warhol inspired, graphic design", "category": "现代设计"},
-        "低多边形": {"prompt": "low poly style, geometric shapes, faceted surfaces, modern 3D aesthetic", "category": "现代设计"},
+        "低多边形": {"prompt": "low-poly style, geometric shapes, faceted surfaces, modern 3D aesthetic", "category": "现代设计"},
         # 3D 渲染
-        "像素艺术": {"prompt": "pixel art, 8-bit style, retro game aesthetic, limited color palette", "category": "3D 渲染"},
-        "3D 渲染": {"prompt": "3D render, octane render, high poly, PBR materials, ray tracing", "category": "3D 渲染"},
+        "3D 渲染": {"prompt": "3D render, Octane Render, Unreal Engine 5, high poly, PBR materials, ray tracing", "category": "3D 渲染"},
+        # 像素艺术（移到插画风格）
+        "像素艺术": {"prompt": "pixel art, 8-bit style, retro game aesthetic, limited color palette", "category": "插画风格"},
         # 氛围风格
         "幻想风格": {"prompt": "fantasy style, magical, ethereal, dreamy atmosphere", "category": "氛围风格"},
         "电影感": {"prompt": "cinematic, dramatic lighting, color graded, wide aspect ratio, film grain", "category": "氛围风格"},
@@ -63,6 +64,32 @@ class PromptGenerator:
         # 题材风格
         "科幻写实": {"prompt": "hard sci-fi, realistic technology, spacecraft, space station, scientific accuracy", "category": "题材风格"},
         "废土风格": {"prompt": "post-apocalyptic, wasteland, ruined buildings, survival gear, Mad Max inspired", "category": "题材风格"},
+        # ======== 新增风格 ========
+        # 插画风格系列
+        "日系插画": {"prompt": "Japanese illustration style, anime-inspired, flat color, cel shading, vibrant colors, detailed lineart, Pixiv style", "category": "插画风格"},
+        "韩漫风格": {"prompt": "Korean manhwa style, webtoon aesthetic, clean lines, soft coloring, detailed character art, Korean webcomic", "category": "插画风格"},
+        "美漫风格": {"prompt": "American comic style, bold lines, dynamic poses, vibrant colors, Marvel/DC inspired, graphic novel aesthetic", "category": "插画风格"},
+        "儿童插画": {"prompt": "children's book illustration, cute characters, soft colors, whimsical style, friendly and warm, storybook art", "category": "插画风格"},
+        "扁平插画": {"prompt": "flat illustration, vector art style, clean shapes, no shading, bold colors, modern graphic design", "category": "插画风格"},
+        # 画法/技法系列
+        "厚涂": {"prompt": "impasto technique, thick brushstrokes, textured paint, visible strokes, painterly style, heavy texture", "category": "画法技法"},
+        "薄涂": {"prompt": "glazing technique, thin paint layers, smooth blending, translucent colors, refined finish", "category": "画法技法"},
+        "半厚涂": {"prompt": "semi-realistic painting, moderate texture, visible brushwork with smooth areas, smooth blending, balanced painterly style", "category": "画法技法"},
+        "细腻画法": {"prompt": "refined painting, smooth blending, fine details, delicate brushwork, polished finish, high precision", "category": "画法技法"},
+        "干刷技法": {"prompt": "dry brush technique, scratchy texture, rough edges, expressive strokes, weathered appearance", "category": "画法技法"},
+        # 游戏设计系列
+        "游戏原画": {"prompt": "game concept art, professional game industry style, detailed design, stylized realism, Blizzard, Riot Games style", "category": "游戏设计"},
+        "概念设计": {"prompt": "concept art, rough sketch style, exploratory design, mood-focused, quick visualization, industry standard", "category": "游戏设计"},
+        "角色设计": {"prompt": "character design sheet, multiple angles, detailed character, turn around reference, clean lineart", "category": "游戏设计"},
+        "场景设计": {"prompt": "environment design, game background, detailed scenery, atmospheric perspective, concept environment", "category": "游戏设计"},
+        # 平台流行风格
+        "Niji风格": {"prompt": "Niji Journey style, anime aesthetic, vibrant colors, clean rendering, detailed character, midjourney niji", "category": "平台流行"},
+        "MJ风格": {"prompt": "Midjourney style, artistic rendering, dreamy lighting, stylized realism, cinematic composition", "category": "平台流行"},
+        "Pixiv热门": {"prompt": "Pixiv trending style, anime illustration, detailed coloring, popular Japanese art style, high quality fanart", "category": "平台流行"},
+        # 现代水墨画法
+        "现代水墨": {"prompt": "modern ink wash style, contemporary Chinese art, minimalism, bold ink strokes mixed with digital coloring, trendy East Asian aesthetic, fusion style", "category": "现代水墨"},
+        # 概念画法（改为更清晰的描述）
+        "壁画概念": {"prompt": "conceptual art style, minimalist composition, symbolic imagery, European engraving influence, fresco inspired, unique personal style, clean negative space", "category": "艺术绘画"},
     }
 
     # Negative prompt 常用词
@@ -134,6 +161,44 @@ Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量�
         # 添加质量词提示（只对 positive prompt）
         if prompt_type == "positive" and add_quality and quality_level in self.QUALITY_TAGS:
             base_prompt += f"\n\n请在 prompt 末尾添加以下质量词：{self.QUALITY_TAGS[quality_level]}"
+
+        return base_prompt
+
+    def _merge_styles(self, styles: list) -> str:
+        """
+        融合多个风格
+
+        Args:
+            styles: 风格名称列表
+
+        Returns:
+            融合后的风格 prompt
+        """
+        if not styles or styles == ['无']:
+            return ""
+
+        style_prompts = []
+        for style in styles:
+            if style != '无' and style in self.STYLE_PROMPTS:
+                style_data = self.STYLE_PROMPTS[style]
+                style_prompt = style_data["prompt"] if isinstance(style_data, dict) else style_data
+                style_prompts.append(style_prompt)
+
+        if not style_prompts:
+            return ""
+
+        # 融合多个风格
+        return ", ".join(style_prompts)
+
+    def _build_system_prompt_with_styles(self, styles: list, add_quality: bool, quality_level: int, prompt_type: str = "positive") -> str:
+        """构建支持多风格的系统提示词"""
+        base_prompt = self._build_system_prompt("无", add_quality, quality_level, prompt_type)
+
+        # 如果有风格，添加融合后的风格提示
+        if prompt_type == "positive" and styles and styles != ['无']:
+            merged_style = self._merge_styles(styles)
+            if merged_style:
+                base_prompt += f"\n\n风格要求（融合以下风格）：{merged_style}"
 
         return base_prompt
 
@@ -218,6 +283,481 @@ Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量�
         english_prompt = self._call_api(messages)
 
         return english_prompt.strip()
+
+    def generate_with_styles(self, chinese_text: str, styles: list, prompt_type: str = "positive") -> str:
+        """
+        使用多风格生成英文 prompt
+
+        Args:
+            chinese_text: 中文描述
+            styles: 风格列表
+            prompt_type: "positive" 或 "negative"
+
+        Returns:
+            英文 prompt
+        """
+        # 获取配置
+        prompt_config = self.config.get("prompt", {})
+        add_quality = prompt_config.get("add_quality_tags", True)
+        quality_level = prompt_config.get("quality_level", 9)
+
+        # 如果是 negative 且输入为空或默认值，返回默认 negative 词
+        if prompt_type == "negative":
+            if not chinese_text or chinese_text in ["例如：低质量，模糊，水印，文字", "例如：低质量，模糊，水印", "低质量，模糊，水印，文字"]:
+                return ", ".join(self.NEGATIVE_DEFAULTS)
+
+        # 如果是 positive 且输入为默认值，提示用户输入
+        if prompt_type == "positive" and chinese_text == "例如：一个在雨中跳舞的女孩，穿着白色连衣裙":
+            return "[请输入你的描述]"
+
+        # 构建提示词（支持多风格）
+        system_prompt = self._build_system_prompt_with_styles(styles, add_quality, quality_level, prompt_type)
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": chinese_text}
+        ]
+
+        # 调用 API
+        english_prompt = self._call_api(messages)
+
+        return english_prompt.strip()
+
+    def rate_prompt(self, original_chinese: str, generated_english: str, style: str = "无") -> dict:
+        """
+        对生成的 prompt 进行质量评分
+
+        Args:
+            original_chinese: 原始中文描述
+            generated_english: 生成的英文 prompt
+            style: 使用的风格
+
+        Returns:
+            dict: 包含 score (1-10), strengths (优点), suggestions (改进建议)
+        """
+        system_prompt = """你是一个专业的 AI 绘画 prompt 质量评估专家。你的任务是评估生成的 Stable Diffusion prompt 质量。
+
+请根据以下标准评分（1-10分）：
+- **准确性（3分）**：是否准确翻译了原始描述的核心内容
+- **完整性（3分）**：是否添加了合理的细节描述（光线、构图、情绪等）
+- **专业性（2分）**：是否使用了正确的 SD 术语和标签格式
+- **可生成性（2分）**：prompt 结构是否清晰，易于 AI 理解和生成
+
+输出格式（必须是有效的 JSON）：
+{"score": 8, "strengths": ["准确翻译了主体内容", "添加了适当的质量词"], "suggestions": ["可以添加更多关于光线的描述", "考虑加入构图相关词汇"]}
+
+注意：
+1. 只输出 JSON，不要有其他文字
+2. strengths 列出 2-3 个优点
+3. suggestions 列出 1-2 条具体改进建议
+"""
+
+        user_message = f"""请评估以下 prompt：
+
+原始中文描述：{original_chinese}
+使用风格：{style}
+生成的英文 Prompt：{generated_english}
+
+请给出评分和反馈。"""
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message}
+        ]
+
+        try:
+            result = self._call_api(messages)
+
+            # 尝试解析 JSON
+            import json
+            # 移除可能的 markdown 代码块标记
+            result = result.strip()
+            if result.startswith("```"):
+                result = result.split("\n", 1)[1]  # 移除第一行
+            if result.endswith("```"):
+                result = result.rsplit("```", 1)[0]  # 移除最后的 ```
+            result = result.strip()
+
+            rating = json.loads(result)
+
+            # 确保必要字段存在
+            if "score" not in rating:
+                rating["score"] = 7
+            if "strengths" not in rating:
+                rating["strengths"] = ["Prompt 结构清晰"]
+            if "suggestions" not in rating:
+                rating["suggestions"] = []
+
+            return rating
+
+        except Exception as e:
+            # 如果解析失败，返回默认评分
+            return {
+                "score": 7,
+                "strengths": ["Prompt 已生成"],
+                "suggestions": ["评分解析失败，请重试"]
+            }
+
+    def enhance_prompt(self, original_prompt: str, enhancement_type: str = "general") -> dict:
+        """
+        增强现有 prompt
+
+        Args:
+            original_prompt: 原始英文 prompt
+            enhancement_type: 增强类型 (general, detail, lighting, composition, quality)
+
+        Returns:
+            dict: 包含 enhanced (增强后的 prompt), changes (变更说明), tips (使用建议)
+        """
+        enhancement_prompts = {
+            "general": "优化整体结构，添加细节描述，提升质量词",
+            "detail": "添加更多细节描述（纹理、材质、特征等）",
+            "lighting": "增强光线描述（光源、阴影、氛围光等）",
+            "composition": "优化构图描述（角度、透视、焦点等）",
+            "quality": "添加更高级的质量词和渲染参数"
+        }
+
+        enhancement_desc = enhancement_prompts.get(enhancement_type, enhancement_prompts['general'])
+
+        system_prompt = """你是一个专业的 AI 绘画 prompt 增强专家。你的任务是增强用户现有的 Stable Diffusion prompt。
+
+增强方向：""" + enhancement_desc + """
+
+请遵循以下规则：
+1. 保持原有 prompt 的核心内容不变
+2. 在原有基础上进行增强，不要完全重写
+3. 添加的描述要合理，符合 AI 绘画逻辑
+4. 保持 prompt 结构清晰（主体 + 动作 + 外观 + 场景 + 光线 + 风格 + 质量）
+
+输出格式（必须是有效的 JSON）：
+{"enhanced": "增强后的完整 prompt", "changes": ["添加了光线描述", "添加了质量词"], "tips": ["此 prompt 适合写实风格", "可以尝试不同的光线效果"]}
+
+注意：
+1. 只输出 JSON，不要有其他文字
+2. changes 列出 2-4 个具体变更
+3. tips 列出 1-2 条使用建议
+"""
+
+        user_message = f"""请增强以下 prompt：
+
+原始 Prompt：{original_prompt}
+
+增强类型：{enhancement_type}
+
+请给出增强后的 prompt 和说明。"""
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message}
+        ]
+
+        try:
+            result = self._call_api(messages)
+            import json
+
+            # 清理 markdown 代码块标记
+            result = result.strip()
+            if result.startswith("```json"):
+                result = result[7:]
+            elif result.startswith("```"):
+                result = result[3:]
+            if result.endswith("```"):
+                result = result[:-3]
+            result = result.strip()
+
+            enhanced_data = json.loads(result)
+
+            if "enhanced" not in enhanced_data:
+                enhanced_data["enhanced"] = original_prompt
+            if "changes" not in enhanced_data:
+                enhanced_data["changes"] = ["增强完成"]
+            if "tips" not in enhanced_data:
+                enhanced_data["tips"] = []
+
+            return enhanced_data
+
+        except json.JSONDecodeError as e:
+            print(f"[enhance_prompt] JSON 解析错误: {e}")
+            return {
+                "enhanced": original_prompt,
+                "changes": [],
+                "tips": ["JSON 解析错误，请重试"]
+            }
+        except Exception as e:
+            print(f"[enhance_prompt] 错误: {e}")
+            return {
+                "enhanced": original_prompt,
+                "changes": [],
+                "tips": [f"增强失败: {str(e)}"]
+            }
+
+    def smart_negative(self, positive_prompt: str, negative_type: str = "general") -> dict:
+        """
+        智能生成 Negative Prompt
+
+        Args:
+            positive_prompt: Positive prompt 内容
+            negative_type: 类型 (general, portrait, landscape, anime, realistic)
+
+        Returns:
+            dict: 包含 negative (negative prompt), reasoning (推理说明)
+        """
+        negative_prompts = {
+            "general": "通用负面词（低质量、畸形、水印等）",
+            "portrait": "人物肖像专用负面词（人脸畸形、多手指、解剖错误等）",
+            "landscape": "风景专用负面词（模糊、噪点、透视错误等）",
+            "anime": "动漫专用负面词（3D 渲染、写实风格冲突等）",
+            "realistic": "写实专用负面词（动漫风格、过度饱和等）"
+        }
+
+        negative_desc = negative_prompts.get(negative_type, negative_prompts['general'])
+
+        system_prompt = """你是一个专业的 AI 绘画 negative prompt 专家。
+
+根据用户的 positive prompt 内容，智能生成合适的 negative prompt。
+
+生成方向：""" + negative_desc + """
+
+请遵循以下规则：
+1. 分析 positive prompt 中的主题（人物、风景、动漫、写实等）
+2. 根据主题选择合适的负面词
+3. 添加常见质量负面词（低质量、模糊等）
+4. 避免与 positive prompt 冲突
+
+输出格式（必须是有效的 JSON）：
+{"negative": "生成的 negative prompt", "reasoning": ["检测到人物主题，添加解剖负面词", "添加通用质量负面词"]}
+
+注意：
+1. 只输出 JSON，不要有其他文字
+2. negative prompt 使用逗号分隔的关键词格式
+3. reasoning 列出 2-3 条推理说明
+"""
+
+        user_message = f"""请根据以下 positive prompt 生成 negative prompt：
+
+Positive Prompt：{positive_prompt}
+
+类型：{negative_type}
+
+请生成合适的 negative prompt。"""
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message}
+        ]
+
+        try:
+            result = self._call_api(messages)
+            import json
+
+            # 清理 markdown 代码块标记
+            result = result.strip()
+            if result.startswith("```json"):
+                result = result[7:]
+            elif result.startswith("```"):
+                result = result[3:]
+            if result.endswith("```"):
+                result = result[:-3]
+            result = result.strip()
+
+            negative_data = json.loads(result)
+
+            if "negative" not in negative_data:
+                negative_data["negative"] = ", ".join(self.NEGATIVE_DEFAULTS)
+            if "reasoning" not in negative_data:
+                negative_data["reasoning"] = ["生成通用负面词"]
+
+            return negative_data
+
+        except json.JSONDecodeError as e:
+            print(f"[smart_negative] JSON 解析错误: {e}")
+            return {
+                "negative": ", ".join(self.NEGATIVE_DEFAULTS),
+                "reasoning": ["JSON 解析错误，使用默认负面词"]
+            }
+        except Exception as e:
+            print(f"[smart_negative] 错误: {e}")
+            return {
+                "negative": ", ".join(self.NEGATIVE_DEFAULTS),
+                "reasoning": [f"生成失败: {str(e)}"]
+            }
+
+    def generate_dual_version(self, chinese_text: str, style: str = "无") -> dict:
+        """
+        生成两个版本的 prompt 供用户选择
+
+        Args:
+            chinese_text: 中文描述
+            style: 风格选择
+
+        Returns:
+            dict: 包含 version_a (简洁版), version_b (详细版), comparison (对比说明)
+        """
+        prompt_config = self.config.get("prompt", {})
+        add_quality = prompt_config.get("add_quality_tags", True)
+        quality_level = prompt_config.get("quality_level", 9)
+
+        system_prompt = self._build_system_prompt(style, add_quality, quality_level, "positive")
+
+        # 生成两个版本的指令
+        dual_prompt = system_prompt + """
+
+**额外要求：生成两个版本**
+
+请生成两个不同版本的 prompt：
+
+版本 A（简洁版）：
+- 保持核心描述
+- 使用较少的关键词
+- 适合快速生成
+
+版本 B（详细版）：
+- 添加更多细节描述
+- 包含完整的光线、构图、情绪描述
+- 适合高质量生成
+
+输出格式（必须是有效的 JSON）：
+{"version_a": "简洁版 prompt", "version_b": "详细版 prompt", "comparison": {"a_style": "简洁、快速", "b_style": "详细、高质量", "recommendation": "首次尝试推荐 A 版，追求细节推荐 B 版"}}
+
+只输出 JSON，不要有其他文字。
+"""
+
+        messages = [
+            {"role": "system", "content": dual_prompt},
+            {"role": "user", "content": chinese_text}
+        ]
+
+        try:
+            result = self._call_api(messages)
+            import json
+
+            # 清理 markdown 代码块标记
+            result = result.strip()
+            if result.startswith("```json"):
+                result = result[7:]
+            elif result.startswith("```"):
+                result = result[3:]
+            if result.endswith("```"):
+                result = result[:-3]
+            result = result.strip()
+
+            dual_data = json.loads(result)
+
+            if "version_a" not in dual_data:
+                dual_data["version_a"] = result
+            if "version_b" not in dual_data:
+                dual_data["version_b"] = result
+            if "comparison" not in dual_data:
+                dual_data["comparison"] = {
+                    "a_style": "简洁版",
+                    "b_style": "详细版",
+                    "recommendation": "根据需求选择"
+                }
+
+            return dual_data
+
+        except json.JSONDecodeError as e:
+            print(f"[generate_dual_version] JSON 解析错误: {e}")
+            single_result = self.generate(chinese_text, style, "positive")
+            return {
+                "version_a": single_result,
+                "version_b": single_result,
+                "comparison": {
+                    "a_style": "简洁版",
+                    "b_style": "详细版",
+                    "recommendation": "JSON 解析错误，已生成单版本"
+                }
+            }
+        except Exception as e:
+            print(f"[generate_dual_version] 错误: {e}")
+            single_result = self.generate(chinese_text, style, "positive")
+            return {
+                "version_a": single_result,
+                "version_b": single_result,
+                "comparison": {
+                    "a_style": "简洁版",
+                    "b_style": "详细版",
+                    "recommendation": f"解析失败，已生成单版本: {str(e)}"
+                }
+            }
+
+    def suggest_improvements(self, chinese_text: str, partial_prompt: str = "") -> dict:
+        """
+        实时建议改进
+
+        Args:
+            chinese_text: 用户输入的中文描述
+            partial_prompt: 已生成的部分 prompt（可选）
+
+        Returns:
+            dict: 包含 suggestions (建议列表), keywords (关键词推荐)
+        """
+        system_prompt = """你是一个专业的 AI 绘画 prompt 建议专家。
+
+你的任务是根据用户的中文描述，提供 prompt 改进建议和关键词推荐。
+
+请遵循以下规则：
+1. 分析用户描述中的关键元素
+2. 建议可以添加的描述方向（光线、构图、情绪等）
+3. 推荐具体的中文描述词汇（用户可以直接使用）
+
+输出格式（必须是有效的 JSON）：
+{"suggestions": [{"direction": "光线", "reason": "可以添加光线描述增强氛围", "example": "金色阳光"}, {"direction": "构图", "reason": "建议添加视角描述", "example": "低角度仰拍"}], "keywords": {"主体": ["年轻女孩", "女性", "儿童"], "动作": ["跳舞", "奔跑", "静坐"], "氛围": ["欢乐", "宁静", "戏剧性"]}}
+
+注意：
+1. 只输出 JSON，不要有其他文字
+2. suggestions 列出 3-5 个建议方向，example 必须是中文
+3. keywords 按类别分组推荐中文关键词
+4. 所有推荐内容必须是中文，方便用户直接使用
+"""
+
+        user_message = f"""请根据以下描述提供建议：
+
+中文描述：{chinese_text}
+已有 Prompt：{partial_prompt if partial_prompt else "无"}
+
+请给出改进建议和关键词推荐。"""
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message}
+        ]
+
+        try:
+            result = self._call_api(messages)
+            import json
+
+            # 清理 markdown 代码块标记
+            result = result.strip()
+            if result.startswith("```json"):
+                result = result[7:]
+            elif result.startswith("```"):
+                result = result[3:]
+            if result.endswith("```"):
+                result = result[:-3]
+            result = result.strip()
+
+            suggest_data = json.loads(result)
+
+            if "suggestions" not in suggest_data:
+                suggest_data["suggestions"] = []
+            if "keywords" not in suggest_data:
+                suggest_data["keywords"] = {}
+
+            return suggest_data
+
+        except json.JSONDecodeError as e:
+            print(f"[suggest_improvements] JSON 解析错误: {e}")
+            return {
+                "suggestions": [],
+                "keywords": {}
+            }
+        except Exception as e:
+            print(f"[suggest_improvements] 错误: {e}")
+            return {
+                "suggestions": [],
+                "keywords": {}
+            }
 
 
 if __name__ == "__main__":

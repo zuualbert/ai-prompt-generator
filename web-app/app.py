@@ -937,6 +937,213 @@ def api_get_wordbank():
         return jsonify({'error': str(e)}), 500
 
 
+# ==================== Prompt 优化 API ====================
+
+@app.route('/api/enhance', methods=['POST'])
+def api_enhance_prompt():
+    """增强 prompt"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'prompt': str, 'type': str},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        prompt = data.get('prompt', '').strip()
+        enhancement_type = data.get('type', 'general')
+
+        # 长度验证
+        if len(prompt) > 5000:
+            return jsonify({'error': 'Prompt 过长'}), 400
+
+        # XSS 检测
+        has_xss, desc = detect_xss(prompt)
+        if has_xss:
+            return jsonify({'error': f'Prompt 包含不安全内容：{desc}'}), 400
+
+        if not prompt:
+            return jsonify({'error': 'Prompt 不能为空'}), 400
+
+        gen = get_generator()
+        result = gen.enhance_prompt(prompt, enhancement_type)
+
+        return jsonify({
+            'success': True,
+            'enhanced': result['enhanced'],
+            'changes': result['changes'],
+            'tips': result['tips']
+        })
+
+    except Exception as e:
+        return jsonify({'error': '增强失败：' + str(e)}), 500
+
+
+@app.route('/api/smart-negative', methods=['POST'])
+def api_smart_negative():
+    """智能生成 Negative Prompt"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'positive': str, 'type': str},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        positive = data.get('positive', '').strip()
+        negative_type = data.get('type', 'general')
+
+        # 长度验证
+        if len(positive) > 5000:
+            return jsonify({'error': 'Positive Prompt 过长'}), 400
+
+        # XSS 检测
+        has_xss, desc = detect_xss(positive)
+        if has_xss:
+            return jsonify({'error': f'Positive Prompt 包含不安全内容：{desc}'}), 400
+
+        if not positive:
+            return jsonify({'error': 'Positive Prompt 不能为空'}), 400
+
+        gen = get_generator()
+        result = gen.smart_negative(positive, negative_type)
+
+        return jsonify({
+            'success': True,
+            'negative': result['negative'],
+            'reasoning': result['reasoning']
+        })
+
+    except Exception as e:
+        return jsonify({'error': '生成失败：' + str(e)}), 500
+
+
+@app.route('/api/dual-generate', methods=['POST'])
+def api_dual_generate():
+    """双版本生成"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'positive': str, 'style': str},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        pos_text = data.get('positive', '').strip()
+        style = data.get('style', '无')
+
+        # 长度验证
+        if len(pos_text) > 2000:
+            return jsonify({'error': 'Positive Prompt 过长'}), 400
+
+        # XSS 检测
+        for field_name, value in [('positive', pos_text), ('style', style)]:
+            has_xss, desc = detect_xss(value)
+            if has_xss:
+                return jsonify({'error': f'{field_name} 包含不安全内容：{desc}'}), 400
+
+        if not pos_text:
+            return jsonify({'error': '请输入描述'}), 400
+
+        gen = get_generator()
+        result = gen.generate_dual_version(pos_text, style)
+
+        # 保存到历史（保存简洁版）
+        history_store.add(pos_text, result['version_a'], style)
+
+        return jsonify({
+            'success': True,
+            'version_a': result['version_a'],
+            'version_b': result['version_b'],
+            'comparison': result['comparison']
+        })
+
+    except Exception as e:
+        return jsonify({'error': '生成失败：' + str(e)}), 500
+
+
+@app.route('/api/suggest', methods=['POST'])
+def api_suggest_improvements():
+    """实时建议"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'chinese': str, 'partial': str},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        chinese = data.get('chinese', '').strip()
+        partial = data.get('partial', '').strip()
+
+        # 长度验证
+        if len(chinese) > 2000:
+            return jsonify({'error': '中文描述过长'}), 400
+
+        # XSS 检测
+        has_xss, desc = detect_xss(chinese)
+        if has_xss:
+            return jsonify({'error': f'中文描述包含不安全内容：{desc}'}), 400
+
+        if not chinese:
+            return jsonify({'suggestions': [], 'keywords': {}})
+
+        gen = get_generator()
+        result = gen.suggest_improvements(chinese, partial)
+
+        return jsonify({
+            'success': True,
+            'suggestions': result['suggestions'],
+            'keywords': result['keywords']
+        })
+
+    except Exception as e:
+        return jsonify({'error': '建议生成失败：' + str(e)}), 500
+
+
+@app.route('/api/style-preview/<style_name>', methods=['GET'])
+def api_style_preview(style_name):
+    """获取风格预览"""
+    try:
+        # XSS 检测
+        has_xss, desc = detect_xss(style_name)
+        if has_xss:
+            return jsonify({'error': f'风格名称包含不安全内容：{desc}'}), 400
+
+        # 获取风格信息
+        styles = style_store.get_all()
+        for style in styles:
+            if style.name == style_name:
+                return jsonify({
+                    'success': True,
+                    'name': style.name,
+                    'prompt': style.prompt,
+                    'category': style.category,
+                    'is_builtin': style.is_builtin
+                })
+
+        return jsonify({'error': '未找到风格'}), 404
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 if __name__ == '__main__':
     print("=" * 50)
     print("  AI Prompt Generator - Web Version")

@@ -2,16 +2,28 @@
 // Frontend Interaction Logic
 
 // ==================== Utils Shortcuts ====================
-const { $, showStatus, escapeHtml, formatTime, copyToClipboard, openModal, closeModal } = Utils;
+const { $, showStatus, escapeHtml, formatTime, copyToClipboard, openModal, closeModal, initModalBackdrop, initModalEscape } = Utils;
 
 // ==================== Global State ====================
 let currentStyle = '无';
 let isGenerating = false;
 let lastGeneratedChinese = '';  // 记录最后生成的中文，用于评分
 let selectedStyles = ['无'];  // 多风格选择列表
+let stylesData = [];  // 风格数据
 
-// ==================== Style Selection ====================
-function initStyleButtons() {
+// ==================== Style Dropdown ====================
+function initStyleDropdown() {
+    // 从嵌入的 JSON 加载风格数据
+    const stylesScript = document.getElementById('styles-data');
+    if (stylesScript) {
+        try {
+            stylesData = JSON.parse(stylesScript.textContent);
+            populateCategoryDropdown();
+        } catch (e) {
+            console.error('Failed to parse styles data:', e);
+        }
+    }
+
     // 混合模式切换
     $('styleMixMode').addEventListener('change', (e) => {
         const isMixMode = e.target.checked;
@@ -19,12 +31,96 @@ function initStyleButtons() {
             // 退出混合模式，只保留第一个风格
             selectedStyles = [selectedStyles[0] || '无'];
             updateSelectedStylesDisplay();
-            // 清除所有选中状态，只保留第一个
-            document.querySelectorAll('.style-btn').forEach(btn => btn.classList.remove('active'));
-            const firstBtn = document.querySelector(`[data-style="${selectedStyles[0]}"]`);
-            if (firstBtn) firstBtn.classList.add('active');
         }
+        updateStyleDropdownMode();
     });
+
+    updateStyleDropdownMode();
+}
+
+function populateCategoryDropdown() {
+    const categorySelect = $('styleCategorySelect');
+    const categories = [...new Set(stylesData.map(s => s.category))];
+
+    categorySelect.innerHTML = '<option value="">选择分类...</option>';
+    categories.forEach(category => {
+        const option = document.createElement('option');
+        option.value = category;
+        option.textContent = `${category} (${stylesData.filter(s => s.category === category).length})`;
+        categorySelect.appendChild(option);
+    });
+}
+
+function onStyleCategoryChange() {
+    const categorySelect = $('styleCategorySelect');
+    const styleSelect = $('styleNameSelect');
+    const selectedCategory = categorySelect.value;
+
+    if (!selectedCategory) {
+        styleSelect.innerHTML = '<option value="">先选择分类</option>';
+        styleSelect.disabled = true;
+        return;
+    }
+
+    // 获取该分类下的所有风格
+    const stylesInCategory = stylesData.filter(s => s.category === selectedCategory);
+
+    styleSelect.innerHTML = '<option value="">选择风格...</option>';
+    stylesInCategory.forEach(style => {
+        const option = document.createElement('option');
+        option.value = style.name;
+        option.textContent = style.name;
+        styleSelect.appendChild(option);
+    });
+
+    styleSelect.disabled = false;
+}
+
+function onStyleNameChange() {
+    const styleSelect = $('styleNameSelect');
+    const selectedStyle = styleSelect.value;
+
+    if (!selectedStyle) return;
+
+    const isMixMode = $('styleMixMode').checked;
+
+    if (isMixMode) {
+        // 混合模式：添加到已选列表
+        if (!selectedStyles.includes(selectedStyle)) {
+            selectedStyles.push(selectedStyle);
+        }
+        updateSelectedStylesDisplay();
+    } else {
+        // 单选模式
+        selectedStyles = [selectedStyle];
+        currentStyle = selectedStyle;
+        updateCurrentStyleDisplay(selectedStyle);
+    }
+}
+
+function updateCurrentStyleDisplay(styleName) {
+    $('currentStyleName').textContent = styleName;
+    // 更新风格说明
+    const style = stylesData.find(s => s.name === styleName);
+    if (style && style.description) {
+        $('styleDescription').textContent = style.description;
+        $('styleDescription').style.display = 'block';
+    } else {
+        $('styleDescription').style.display = 'none';
+    }
+}
+
+function updateStyleDropdownMode() {
+    const isMixMode = $('styleMixMode').checked;
+    const selectedStyleDisplay = $('selectedStyleDisplay');
+
+    if (isMixMode) {
+        selectedStyleDisplay.style.display = 'none';
+        $('selectedStyles').style.display = 'flex';
+    } else {
+        selectedStyleDisplay.style.display = 'flex';
+        $('selectedStyles').style.display = 'none';
+    }
 }
 
 function updateSelectedStylesDisplay() {
@@ -49,17 +145,17 @@ function updateSelectedStylesDisplay() {
 
 function removeStyle(styleName) {
     selectedStyles = selectedStyles.filter(s => s !== styleName);
-    const btn = $('styleButtons').querySelector(`[data-style="${styleName}"]`);
-    if (btn) btn.classList.remove('active');
     updateSelectedStylesDisplay();
 }
 
 function clearStyleSelection() {
     selectedStyles = ['无'];
-    $('styleButtons').querySelectorAll('.style-btn').forEach(btn => btn.classList.remove('active'));
-    const noStyleBtn = $('styleButtons').querySelector('[data-style="无"]');
-    if (noStyleBtn) noStyleBtn.classList.add('active');
+    currentStyle = '无';
+    updateCurrentStyleDisplay('无');
     updateSelectedStylesDisplay();
+    $('styleCategorySelect').value = '';
+    $('styleNameSelect').innerHTML = '<option value="">先选择分类</option>';
+    $('styleNameSelect').disabled = true;
 }
 
 // ==================== Generate Prompt ====================
@@ -106,6 +202,9 @@ async function generatePrompt() {
             lastGeneratedChinese = posText;
             $('rateBtn').style.display = 'inline-flex';
             $('ratingSection').style.display = 'none';
+
+            // 显示优化按钮
+            showOptimizationButtons();
 
             // Reload history
             loadHistory();
@@ -513,17 +612,34 @@ function renderBatchResults(results) {
 }
 
 // ==================== A/B Compare ====================
-const abStyles = ['写实照片', '动漫风格', '油画', '水彩画', '赛博朋克', '电影感', '3D 渲染', '幻想风格'];
 
 function openABModal() {
-    // 生成风格选择
+    // 从实际风格按钮中获取风格列表
     const container = $('abStyleSelect');
-    container.innerHTML = abStyles.map(style => `
+    const styleButtons = document.querySelectorAll('.style-btn[data-style]');
+    const styles = [];
+
+    styleButtons.forEach(btn => {
+        const styleName = btn.dataset.style;
+        if (styleName && styleName !== '无') {
+            styles.push(styleName);
+        }
+    });
+
+    // 限制显示常用的风格（最多15个）
+    const displayStyles = styles.slice(0, 15);
+
+    container.innerHTML = displayStyles.map(style => `
         <label class="ab-style-checkbox">
-            <input type="checkbox" value="${style}" name="abStyle">
-            <span>${style}</span>
+            <input type="checkbox" value="${escapeHtml(style)}" name="abStyle">
+            <span>${escapeHtml(style)}</span>
         </label>
     `).join('');
+
+    // 添加提示文字
+    if (styles.length > 15) {
+        container.innerHTML += `<p class="form-hint" style="margin-top: 10px;">显示前 15 个风格，共 ${styles.length} 个可选</p>`;
+    }
 
     // 清空结果
     $('abResults').innerHTML = '';
@@ -667,6 +783,10 @@ function initQuickTags() {
             const tagText = tag.dataset.tag;
             if (!currentNeg.includes(tagText)) {
                 $('negInput').value = currentNeg ? currentNeg + ', ' + tagText : tagText;
+
+                // 视觉反馈
+                tag.classList.add('added');
+                setTimeout(() => tag.classList.remove('added'), 300);
             }
         });
     });
@@ -685,15 +805,18 @@ function initKeyboardShortcuts() {
             e.preventDefault();
             $('sidebar').classList.toggle('collapsed');
         }
-        // Ctrl+K: Open settings
-        if (e.ctrlKey && e.key === 'k') {
-            e.preventDefault();
-            openSettings();
-        }
         // Ctrl+B: Open batch
         if (e.ctrlKey && e.key === 'b') {
             e.preventDefault();
             openBatch();
+        }
+        // Ctrl+S: Open settings (in input areas only, avoid browser save dialog)
+        if (e.ctrlKey && e.key === 's') {
+            const activeTag = document.activeElement.tagName;
+            if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') {
+                e.preventDefault();
+                openSettings();
+            }
         }
     });
 }
@@ -725,10 +848,13 @@ function initSidebar() {
 
 // ==================== Initialize ====================
 document.addEventListener('DOMContentLoaded', () => {
-    initStyleButtons();
+    initStyleDropdown();
     initQuickTags();
     initSidebar();
     initKeyboardShortcuts();
+    initSuggestions();
+    initModalBackdrop();
+    initModalEscape();
     loadHistory();
 
     // Button listeners
@@ -749,56 +875,330 @@ document.addEventListener('DOMContentLoaded', () => {
     $('startBatch').addEventListener('click', startBatch);
     $('batchInput').addEventListener('input', updateBatchLineCount);
 
+    // 新功能按钮
+    $('enhancePosBtn').addEventListener('click', enhancePrompt);
+    $('smartNegBtn').addEventListener('click', smartNegative);
+    $('dualGenerateBtn').addEventListener('click', dualGenerate);
+    $('useEnhanced').addEventListener('click', useEnhancedPrompt);
+
+    // 关闭建议区域
+    $('closeSuggestions').addEventListener('click', () => {
+        $('suggestionsSection').style.display = 'none';
+    });
+
     // Quality level slider
     $('qualityLevel').addEventListener('input', (e) => {
         $('qualityLevelValue').textContent = e.target.value;
     });
+
+    // 延迟初始化风格下拉菜单
+    setTimeout(initStyleDropdown, 100);
 });
 
-// ==================== Style Category Toggle ====================
-function toggleStyleCategory(header) {
-    const content = header.nextElementSibling;
-    const isActive = content.classList.contains('show');
+// ==================== Prompt Optimization Features ====================
 
-    // 关闭所有其他展开的项
-    document.querySelectorAll('.style-category-content.show').forEach(c => {
-        c.classList.remove('show');
-        c.previousElementSibling.classList.remove('active');
+// 显示优化按钮（生成成功后调用）
+function showOptimizationButtons() {
+    const enhanceBtn = $('enhancePosBtn');
+    const smartNegBtn = $('smartNegBtn');
+
+    // 显示按钮并添加动画
+    enhanceBtn.style.display = 'inline-flex';
+    smartNegBtn.style.display = 'inline-flex';
+
+    // 使用 requestAnimationFrame 确保动画生效
+    requestAnimationFrame(() => {
+        enhanceBtn.classList.add('visible');
+        smartNegBtn.classList.add('visible');
     });
+}
 
-    // 如果当前不是激活状态，展开当前项
-    if (!isActive) {
-        content.classList.add('show');
-        header.classList.add('active');
+// 1. Prompt 增强器
+async function enhancePrompt() {
+    const prompt = $('posOutput').value.trim();
+    if (!prompt) {
+        showStatus('请先生成 Prompt', 'error');
+        return;
+    }
+
+    $('enhancePosBtn').disabled = true;
+    showStatus('正在增强 Prompt...', 'loading');
+
+    try {
+        const response = await fetch('/api/enhance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: prompt, type: 'general' })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            $('enhanceSection').style.display = 'block';
+            $('enhancedPrompt').value = data.enhanced;
+
+            // 显示变更说明
+            const changesHtml = data.changes.map(c => `<li>${escapeHtml(c)}</li>`).join('');
+            $('enhanceChanges').innerHTML = `<strong>变更说明：</strong><ul>${changesHtml}</ul>`;
+
+            // 显示使用建议
+            if (data.tips && data.tips.length > 0) {
+                $('enhanceChanges').innerHTML += `<div class="enhance-tips"><strong>💡 建议：</strong>${data.tips.join('、')}</div>`;
+            }
+
+            showStatus('增强完成！', 'success');
+        } else {
+            showStatus('增强失败：' + data.error, 'error');
+        }
+    } catch (err) {
+        showStatus('增强失败：' + err.message, 'error');
+    } finally {
+        $('enhancePosBtn').disabled = false;
     }
 }
 
-// ==================== Style Selection ====================
-function selectStyle(btn, styleName) {
-    const isMixMode = $('styleMixMode').checked;
+// 使用增强后的 Prompt
+function useEnhancedPrompt() {
+    $('posOutput').value = $('enhancedPrompt').value;
+    $('enhanceSection').style.display = 'none';
+    showStatus('已应用增强后的 Prompt', 'success');
+}
 
-    if (isMixMode) {
-        // 混合模式：切换选中状态
-        if (btn.classList.contains('active')) {
-            // 取消选中（至少保留一个）
-            if (selectedStyles.length > 1) {
-                btn.classList.remove('active');
-                selectedStyles = selectedStyles.filter(s => s !== styleName);
-                updateSelectedStylesDisplay();
+// 2. Negative Prompt 智能生成
+async function smartNegative() {
+    const positive = $('posOutput').value.trim();
+    if (!positive) {
+        showStatus('请先生成 Positive Prompt', 'error');
+        return;
+    }
+
+    $('smartNegBtn').disabled = true;
+    showStatus('正在智能生成 Negative Prompt...', 'loading');
+
+    try {
+        const response = await fetch('/api/smart-negative', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ positive: positive, type: 'general' })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            $('negOutput').value = data.negative;
+            showStatus('智能生成完成！', 'success');
+
+            // 显示推理说明（如果有）
+            if (data.reasoning && data.reasoning.length > 0) {
+                console.log('推理说明：', data.reasoning.join('；'));
             }
         } else {
-            // 选中
-            btn.classList.add('active');
-            if (!selectedStyles.includes(styleName)) {
-                selectedStyles.push(styleName);
-            }
-            updateSelectedStylesDisplay();
+            showStatus('生成失败：' + data.error, 'error');
         }
-    } else {
-        // 单选模式
-        document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedStyles = [styleName];
-        currentStyle = styleName;
+    } catch (err) {
+        showStatus('生成失败：' + err.message, 'error');
+    } finally {
+        $('smartNegBtn').disabled = false;
     }
+}
+
+// 3. 双版本生成
+async function dualGenerate() {
+    const posText = $('posInput').value.trim();
+    if (!posText) {
+        showStatus('请输入描述', 'error');
+        return;
+    }
+
+    openModal('dualModal');
+    $('dualLoading').style.display = 'block';
+    $('dualResults').innerHTML = '';
+    $('dualProgressText').textContent = '正在生成双版本...';
+
+    try {
+        const response = await fetch('/api/dual-generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                positive: posText,
+                style: currentStyle
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            $('dualLoading').style.display = 'none';
+
+            // 显示两个版本
+            $('dualResults').innerHTML = `
+                <div class="dual-version">
+                    <div class="dual-card">
+                        <div class="dual-header">
+                            <span class="dual-label">🚀 简洁版</span>
+                            <span class="dual-desc">${escapeHtml(data.comparison.a_style)}</span>
+                        </div>
+                        <textarea class="dual-textarea" readonly>${escapeHtml(data.version_a)}</textarea>
+                        <button class="btn btn-primary" onclick="useDualVersion('a', \`${data.version_a.replace(/`/g, '\\`')}\`)">使用此版本</button>
+                    </div>
+                    <div class="dual-card">
+                        <div class="dual-header">
+                            <span class="dual-label">🎨 详细版</span>
+                            <span class="dual-desc">${escapeHtml(data.comparison.b_style)}</span>
+                        </div>
+                        <textarea class="dual-textarea" readonly>${escapeHtml(data.version_b)}</textarea>
+                        <button class="btn btn-primary" onclick="useDualVersion('b', \`${data.version_b.replace(/`/g, '\\`')}\`)">使用此版本</button>
+                    </div>
+                </div>
+                <div class="dual-recommendation">
+                    <strong>💡 推荐：</strong>${escapeHtml(data.comparison.recommendation)}
+                </div>
+            `;
+        } else {
+            $('dualProgressText').textContent = '生成失败：' + data.error;
+        }
+    } catch (err) {
+        $('dualProgressText').textContent = '生成失败：' + err.message;
+    }
+}
+
+function useDualVersion(version, prompt) {
+    $('posOutput').value = prompt;
+    lastGeneratedChinese = $('posInput').value.trim();
+    showOptimizationButtons();
+    $('rateBtn').style.display = 'inline-flex';
+    closeModal('dualModal');
+    showStatus(`已应用${version === 'a' ? '简洁' : '详细'}版本`, 'success');
+}
+
+// 5. 实时建议
+let suggestTimeout = null;
+
+function initSuggestions() {
+    $('posInput').addEventListener('input', (e) => {
+        clearTimeout(suggestTimeout);
+        const text = e.target.value.trim();
+
+        if (text.length < 5) {
+            $('suggestionsSection').style.display = 'none';
+            return;
+        }
+
+        // 防抖：300ms 后发起请求
+        suggestTimeout = setTimeout(() => fetchSuggestions(text), 300);
+    });
+}
+
+async function fetchSuggestions(text) {
+    try {
+        const response = await fetch('/api/suggest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chinese: text,
+                partial: $('posOutput').value.trim()
+            })
+        });
+
+        const data = await response.json();
+
+        console.log('[Suggestions] API response:', data);
+
+        if (data.success && data.suggestions && data.suggestions.length > 0) {
+            renderSuggestions(data);
+        } else if (data.success && data.keywords && Object.keys(data.keywords).length > 0) {
+            renderSuggestions(data);
+        } else {
+            $('suggestionsSection').style.display = 'none';
+        }
+    } catch (err) {
+        console.error('[Suggestions] Fetch failed:', err);
+        // 静默失败，不影响用户体验
+    }
+}
+
+function renderSuggestions(data) {
+    console.log('[Suggestions] Rendering:', data);
+
+    let html = '';
+
+    // 显示建议方向
+    if (data.suggestions && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+        html += '<div class="suggest-directions">';
+        data.suggestions.forEach((s, index) => {
+            if (!s || !s.direction) return;
+
+            const direction = escapeHtml(s.direction || '');
+            const reason = escapeHtml(s.reason || '');
+            const example = escapeHtml(s.example || '');
+
+            if (!direction) return;
+
+            html += `<button class="suggest-tag" data-index="${index}" data-example="${example}">
+                <span class="suggest-dir">💡 ${direction}</span>
+                <span class="suggest-reason">${reason}</span>
+                <span class="suggest-example">点击添加：「${example}」</span>
+            </button>`;
+        });
+        html += '</div>';
+    }
+
+    // 显示关键词推荐
+    if (data.keywords && typeof data.keywords === 'object' && Object.keys(data.keywords).length > 0) {
+        html += '<div class="suggest-keywords">';
+        for (const [category, words] of Object.entries(data.keywords)) {
+            if (!Array.isArray(words)) continue;
+
+            html += `<div class="keyword-group">
+                <span class="keyword-category">${escapeHtml(category)}：</span>
+                <div class="keyword-list">
+                ${words.map((w, i) => `<span class="keyword-tag" data-keyword="${escapeHtml(w)}">${escapeHtml(w)}</span>`).join('')}
+                </div>
+            </div>`;
+        }
+        html += '</div>';
+    }
+
+    if (html) {
+        $('suggestionsContent').innerHTML = html;
+        $('suggestionsSection').style.display = 'block';
+
+        // 绑定点击事件
+        document.querySelectorAll('.suggest-tag').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const example = btn.dataset.example;
+                if (example) {
+                    addToInput(example);
+                }
+            });
+        });
+
+        document.querySelectorAll('.keyword-tag').forEach(tag => {
+            tag.addEventListener('click', () => {
+                const keyword = tag.dataset.keyword;
+                if (keyword) {
+                    addToInput(keyword);
+                }
+            });
+        });
+    } else {
+        $('suggestionsSection').style.display = 'none';
+    }
+}
+
+function addToInput(text) {
+    const input = $('posInput');
+    const current = input.value.trim();
+
+    if (!current) {
+        input.value = text;
+    } else if (!current.includes(text)) {
+        input.value = current + '，' + text;
+    }
+
+    // 聚焦输入框并移动光标到末尾
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+
+    showStatus(`已添加：「${text}」`, 'success');
 }

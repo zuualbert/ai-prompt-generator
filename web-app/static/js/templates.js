@@ -2,29 +2,12 @@
 // 模板库功能模块
 
 const TemplatesModule = (function() {
+    // ==================== Utils Shortcuts ====================
+    const { $, showStatus, escapeHtml, openModal, closeModal } = Utils;
+
     // ==================== Private State ====================
     let templates = [];
     let cache = null; // 会话缓存
-
-    // ==================== Utility Functions ====================
-    function $(id) {
-        return document.getElementById(id);
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function showStatus(message, type = 'loading') {
-        const statusEl = $('statusText');
-        if (statusEl) {
-            statusEl.textContent = message;
-            statusEl.className = '';
-            statusEl.classList.add(type);
-        }
-    }
 
     // ==================== Template Loading ====================
     async function loadTemplates() {

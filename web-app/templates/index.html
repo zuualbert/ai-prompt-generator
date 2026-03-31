@@ -76,44 +76,48 @@
                 </div>
 
                 <div class="style-selector">
-                    <label>选择风格</label>
-                    <div class="style-accordion" id="styleButtons">
-                        {% set categories = {} %}
-                        {% set first_style_done = namespace(value=false) %}
-                        {% for style in styles %}
-                            {% if style.category not in categories %}
-                                {% set _ = categories.update({style.category: []}) %}
-                            {% endif %}
-                            {% set _ = categories[style.category].append(style) %}
-                        {% endfor %}
-
-                        {% for category, styles_in_cat in categories.items() %}
-                        <div class="style-category-group">
-                            <button class="style-category-header" onclick="toggleStyleCategory(this)">
-                                <span class="category-icon">🎨</span>
-                                <span class="category-name">{{ category }}</span>
-                                <span class="category-count">{{ styles_in_cat|length }} 个风格</span>
-                                <span class="category-arrow">▼</span>
-                            </button>
-                            <div class="style-category-content">
-                                {% for style in styles_in_cat %}
-                                {% set is_first = loop.first and not first_style_done.value %}
-                                {% if is_first %}{% set first_style_done.value = true %}{% endif %}
-                                <button class="style-btn {% if is_first %}active{% endif %}"
-                                        data-style="{{ style.name }}"
-                                        onclick="selectStyle(this, '{{ style.name }}')">
-                                    {{ style.name }}
-                                </button>
-                                {% endfor %}
-                            </div>
+                    <div class="style-selector-header">
+                        <label>选择风格</label>
+                        <label class="checkbox-label style-mix-toggle">
+                            <input type="checkbox" id="styleMixMode">
+                            <span>🔀 混合模式</span>
+                        </label>
+                    </div>
+                    <div class="selected-styles" id="selectedStyles" style="display: none;">
+                        <span class="selected-label">已选：</span>
+                        <span id="selectedStylesList"></span>
+                        <button class="btn btn-sm" id="clearStyles" onclick="clearStyleSelection()">清空</button>
+                    </div>
+                    <div class="style-dropdown-container">
+                        <div class="style-dropdown-group">
+                            <select id="styleCategorySelect" onchange="onStyleCategoryChange()">
+                                <option value="">选择分类...</option>
+                            </select>
+                            <select id="styleNameSelect" onchange="onStyleNameChange()" disabled>
+                                <option value="">先选择分类</option>
+                            </select>
                         </div>
-                        {% endfor %}
+                        <div class="selected-style-display" id="selectedStyleDisplay">
+                            <div class="style-name-row">
+                                <span class="current-style-label">当前风格：</span>
+                                <span class="current-style-name" id="currentStyleName">无</span>
+                            </div>
+                            <div class="style-description" id="styleDescription">不添加任何风格提示词</div>
+                        </div>
                     </div>
                 </div>
 
                 <button class="btn btn-primary btn-generate" id="generateBtn">
                     ✨ 生成 Prompt
                 </button>
+                <div class="generate-options">
+                    <button class="btn btn-ghost" id="dualGenerateBtn" title="生成简洁版和详细版两个版本">
+                        📑 双版本生成
+                    </button>
+                    <button class="btn btn-ghost" id="abCompareBtn">
+                        🔀 A/B 对比生成
+                    </button>
+                </div>
             </section>
 
             <!-- 输出区域 -->
@@ -121,14 +125,65 @@
                 <div class="output-group">
                     <label>✅ Positive Prompt (英文)</label>
                     <textarea id="posOutput" readonly></textarea>
+                    <div class="output-actions">
+                        <button class="btn btn-sm" id="enhancePosBtn" title="智能增强 Prompt" style="display: none;">✨ 增强</button>
+                    </div>
                 </div>
 
                 <div class="output-group">
                     <label>❌ Negative Prompt (英文)</label>
                     <textarea id="negOutput" readonly></textarea>
+                    <div class="output-actions">
+                        <button class="btn btn-sm" id="smartNegBtn" title="智能生成 Negative Prompt" style="display: none;">🧠 智能生成</button>
+                    </div>
+                </div>
+
+                <!-- 增强结果区域 -->
+                <div class="enhance-section" id="enhanceSection" style="display: none;">
+                    <div class="enhance-header">
+                        <span class="enhance-title">✨ 增强结果</span>
+                        <button class="btn-close-sm" onclick="document.getElementById('enhanceSection').style.display='none'">×</button>
+                    </div>
+                    <div class="enhance-content">
+                        <textarea id="enhancedPrompt" readonly></textarea>
+                        <div class="enhance-changes" id="enhanceChanges"></div>
+                        <div class="enhance-actions">
+                            <button class="btn btn-sm btn-primary" id="useEnhanced">使用增强版</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 实时建议区域 -->
+                <div class="suggestions-section" id="suggestionsSection" style="display: none;">
+                    <div class="suggestions-header">
+                        <span class="suggestions-title">💡 建议添加</span>
+                        <button class="btn-close-sm" id="closeSuggestions">×</button>
+                    </div>
+                    <div class="suggestions-content" id="suggestionsContent">
+                        <!-- 动态生成建议 -->
+                    </div>
+                </div>
+
+                <!-- 评分区域 -->
+                <div class="rating-section" id="ratingSection" style="display: none;">
+                    <div class="rating-header">
+                        <span class="rating-title">📊 Prompt 质量评分</span>
+                        <span class="rating-score" id="ratingScore">-</span>
+                    </div>
+                    <div class="rating-details" id="ratingDetails">
+                        <div class="rating-strengths">
+                            <strong>✅ 优点</strong>
+                            <ul id="ratingStrengths"></ul>
+                        </div>
+                        <div class="rating-suggestions">
+                            <strong>💡 改进建议</strong>
+                            <ul id="ratingSuggestions"></ul>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="action-buttons">
+                    <button class="btn btn-primary" id="rateBtn" style="display: none;">📊 评分</button>
                     <button class="btn" id="copyPos">📋 复制 Positive</button>
                     <button class="btn" id="copyNeg">📋 复制 Negative</button>
                     <button class="btn btn-success" id="copyAll">📋📋 复制全部</button>
@@ -172,6 +227,32 @@
                     </div>
                     <button class="btn" id="testConnection">🔌 测试连接</button>
                     <p id="testResult" class="test-result"></p>
+                </div>
+
+                <div class="form-section">
+                    <h3>⌨️ 快捷键</h3>
+                    <div class="shortcuts-list">
+                        <div class="shortcut-item">
+                            <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+                            <span>生成 Prompt</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>Ctrl</kbd> + <kbd>H</kbd>
+                            <span>切换历史记录</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>Ctrl</kbd> + <kbd>B</kbd>
+                            <span>批量生成</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>Ctrl</kbd> + <kbd>S</kbd>
+                            <span>打开设置</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <kbd>Esc</kbd>
+                            <span>关闭弹窗</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-section">
@@ -316,6 +397,18 @@
         </div>
     </div>
 
+    <!-- 预加载词库数据（从后端传递） -->
+    {% if wordbank %}
+    <script id="wordbank-data" type="application/json">
+        {{ wordbank | tojson }}
+    </script>
+    {% endif %}
+
+    <!-- 预加载风格数据 -->
+    <script id="styles-data" type="application/json">
+        {{ styles | tojson }}
+    </script>
+
     <!-- 批量生成模态框 -->
     <div class="modal" id="batchModal">
         <div class="modal-content modal-large">
@@ -329,26 +422,13 @@
                     <textarea id="batchInput" rows="10" placeholder="一个在雨中跳舞的女孩&#10;赛博朋克风格的城市夜景&#10;森林里的小木屋"></textarea>
                     <p class="form-hint" id="lineCount">已输入 0 条</p>
                 </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>生成模式</label>
-                        <select id="batchMode">
-                            <option value="parallel">并行（最快）</option>
-                            <option value="serial">串行（稳定）</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>并发数</label>
-                        <input type="number" id="batchConcurrency" value="3" min="1" max="5">
-                    </div>
-                    <div class="form-group">
-                        <label>风格</label>
-                        <select id="batchStyle">
-                            {% for style in styles %}
-                            <option value="{{ style.name }}">{{ style.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                <div class="form-group">
+                    <label>风格</label>
+                    <select id="batchStyle">
+                        {% for style in styles %}
+                        <option value="{{ style.name }}">{{ style.name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
                 <div class="progress-section" id="progressSection" style="display: none;">
                     <div class="progress-bar">
@@ -365,6 +445,64 @@
         </div>
     </div>
 
+    <!-- A/B 对比模态框 -->
+    <div class="modal" id="abModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>🔀 A/B 对比生成</h2>
+                <button class="btn-close" onclick="closeModal('abModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p class="form-hint">选择 2-3 个风格，对比同一描述在不同风格下的效果</p>
+                <div class="form-group">
+                    <label>选择对比风格</label>
+                    <div class="ab-style-select" id="abStyleSelect">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+                <div class="ab-loading" id="abLoading" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="abProgressFill"></div>
+                    </div>
+                    <p id="abProgressText">正在生成...</p>
+                </div>
+                <div class="ab-results" id="abResults">
+                    <!-- 动态生成对比结果 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('abModal')">关闭</button>
+                <button class="btn btn-primary" id="startAB">🔄 开始对比</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 双版本生成模态框 -->
+    <div class="modal" id="dualModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📑 双版本生成</h2>
+                <button class="btn-close" onclick="closeModal('dualModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p class="form-hint">生成两个版本：简洁版适合快速生成，详细版追求高质量</p>
+                <div class="dual-loading" id="dualLoading" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="dualProgressFill" style="width: 50%;"></div>
+                    </div>
+                    <p id="dualProgressText">正在生成双版本...</p>
+                </div>
+                <div class="dual-results" id="dualResults">
+                    <!-- 动态生成结果 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('dualModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/utils.js"></script>
     <script src="/static/js/templates.js"></script>
     <script src="/static/js/wordbank.js"></script>
     <script src="/static/js/app.js"></script>

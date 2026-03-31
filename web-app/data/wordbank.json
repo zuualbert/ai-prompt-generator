@@ -138,5 +138,22 @@
       {"zh": "重复元素", "en": "repetitive elements"},
       {"zh": "不自然的阴影", "en": "unnatural shadows"}
     ]
+  },
+  {
+    "category": "分镜构图",
+    "words": [
+      {"zh": "特写镜头", "en": "extreme close-up, detailed face, intimate atmosphere"},
+      {"zh": "近景", "en": "close-up shot, upper body, detailed expression"},
+      {"zh": "中景", "en": "medium shot, waist up, natural pose"},
+      {"zh": "全身像", "en": "full body shot, entire figure visible, complete outfit"},
+      {"zh": "远景", "en": "long shot, wide view, small figure in environment"},
+      {"zh": "俯视角度", "en": "from above, bird's eye view, looking down"},
+      {"zh": "仰视角度", "en": "from below, low angle, looking up, powerful stance"},
+      {"zh": "平视角度", "en": "eye level, straight on, neutral perspective"},
+      {"zh": "荷兰角", "en": "dutch angle, tilted camera, dynamic composition"},
+      {"zh": "第一人称视角", "en": "POV, first person perspective, viewer's point of view"},
+      {"zh": "侧面", "en": "side view, profile, from the side"},
+      {"zh": "背面", "en": "from behind, back view, rear perspective"}
+    ]
   }
 ]

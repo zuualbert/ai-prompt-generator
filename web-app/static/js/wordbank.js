@@ -2,35 +2,31 @@
 // 词库功能模块 - 点击中文词插入英文到 posOutput
 
 const WordBankModule = (function() {
+    // ==================== Utils Shortcuts ====================
+    const { $, showStatus, escapeHtml, escapeJsAttr } = Utils;
+
     // ==================== Private State ====================
     let wordbank = [];
     let cache = null; // 会话缓存
-
-    // ==================== Utility Functions ====================
-    function $(id) {
-        return document.getElementById(id);
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function showStatus(message, type = 'loading') {
-        const statusEl = $('statusText');
-        if (statusEl) {
-            statusEl.textContent = message;
-            statusEl.className = '';
-            statusEl.classList.add(type);
-        }
-    }
 
     // ==================== Word Bank Loading ====================
     async function loadWordbank() {
         // 会话缓存
         if (cache) return cache;
 
+        // 优先使用页面预加载的数据
+        const preloadEl = $('wordbank-data');
+        if (preloadEl && preloadEl.textContent) {
+            try {
+                wordbank = JSON.parse(preloadEl.textContent);
+                cache = wordbank;
+                return wordbank;
+            } catch (e) {
+                console.error('Failed to parse preload wordbank:', e);
+            }
+        }
+
+        // 回退到 API 加载
         try {
             const response = await fetch('/api/wordbank');
             wordbank = await response.json();
@@ -79,10 +75,13 @@ const WordBankModule = (function() {
 
             cat.words.forEach(item => {
                 // data-en 存储英文，按钮显示中文
+                // 使用 escapeJsAttr 处理 onclick 参数，避免逗号/单引号打断 JavaScript
+                const enAttr = escapeJsAttr(item.en);
+                const zhAttr = escapeJsAttr(item.zh);
                 html += `<button class="word-btn"
                               data-en="${escapeHtml(item.en)}"
                               data-zh="${escapeHtml(item.zh)}"
-                              onclick="WordBankModule.insertWord('${escapeHtml(item.en)}', '${escapeHtml(item.zh)}')">
+                              onclick="WordBankModule.insertWord('${enAttr}', '${zhAttr}')">
                               ${escapeHtml(item.zh)}
                          </button>`;
             });
