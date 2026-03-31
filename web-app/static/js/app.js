@@ -228,6 +228,11 @@ async function generatePrompt() {
             $('negOutput').value = data.negative || '';
             showStatus('生成成功！', 'success');
 
+            // 显示检测到的语言
+            if (data.language) {
+                displayDetectedLanguage(data.language);
+            }
+
             // 添加成功动画
             $('generateBtn').classList.add('success');
             setTimeout(() => $('generateBtn').classList.remove('success'), 500);
@@ -1112,6 +1117,70 @@ document.addEventListener('DOMContentLoaded', () => {
     // 延迟初始化风格下拉菜单
     setTimeout(initStyleDropdown, 100);
 });
+
+// ==================== Language Detection ====================
+function displayDetectedLanguage(langInfo) {
+    const langSection = $('languageSection');
+    const langBadge = $('languageBadge');
+    const langHint = $('languageHint');
+
+    if (!langSection) return;
+
+    const { code, name, confidence } = langInfo;
+
+    // 设置语言徽章
+    langBadge.textContent = name;
+    langBadge.className = 'lang-badge lang-' + code;
+
+    // 设置提示信息
+    if (code === 'en') {
+        langHint.textContent = '英文输入已优化为标准 prompt';
+    } else if (code === 'ja') {
+        langHint.textContent = '日文输入已转换为英文 prompt';
+    } else if (code === 'zh') {
+        langHint.textContent = '中文输入已转换为英文 prompt';
+    } else if (code === 'mixed') {
+        langHint.textContent = '混合语言输入已智能处理';
+    } else {
+        langHint.textContent = '已生成 prompt';
+    }
+
+    // 显示语言检测区域
+    langSection.style.display = 'flex';
+
+    // 添加动画
+    requestAnimationFrame(() => {
+        langSection.classList.add('visible');
+    });
+}
+
+async function detectLanguageRealtime(text) {
+    // 实时语言检测（用于输入框提示）
+    if (!text || text.length < 3) {
+        const hintEl = $('languageHint');
+        if (hintEl) hintEl.textContent = '';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/detect-language', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+        });
+
+        const data = await response.json();
+        if (data.success && data.language) {
+            const hintEl = $('languageHint');
+            if (hintEl) {
+                hintEl.textContent = `检测到 ${data.language.name} (${Math.round(data.language.confidence * 100)}%)`;
+            }
+        }
+    } catch (err) {
+        // 静默失败，不影响用户体验
+        console.log('Language detection skipped');
+    }
+}
 
 // ==================== Prompt Optimization Features ====================
 

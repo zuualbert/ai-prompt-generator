@@ -2,6 +2,7 @@
 """
 AI Prompt Generator - Web Version
 Flask 应用 - 将中文描述转换为 Stable Diffusion 英文 prompt
+支持多语言输入（中文、日文、英文）
 """
 
 import os
@@ -14,6 +15,7 @@ from history_store import HistoryStore
 from style_store import StyleStore
 from layer_classifier import LayerClassifier
 from style_merger import StyleMerger
+from language_detector import detect_language, get_language_name
 from security import (
     MAX_CONTENT_LENGTH,
     validate_request,
@@ -224,16 +226,20 @@ def api_generate():
         if not pos_text:
             return jsonify({'error': '请输入 Positive Prompt 描述'}), 400
 
+        # 检测输入语言
+        detected_lang, confidence = detect_language(pos_text)
+        lang_name = get_language_name(detected_lang)
+
         gen = get_generator()
 
         # 支持多风格
         if styles and len(styles) > 1:
-            log_info('Generating with multiple styles', styles=styles, input_length=len(pos_text))
+            log_info('Generating with multiple styles', styles=styles, input_length=len(pos_text), language=detected_lang)
             pos_english = gen.generate_with_styles(pos_text, styles, prompt_type='positive')
             neg_english = gen.generate_with_styles(neg_text, styles, prompt_type='negative')
             style_display = ' + '.join(styles)
         else:
-            log_info('Generating with single style', style=style, input_length=len(pos_text))
+            log_info('Generating with single style', style=style, input_length=len(pos_text), language=detected_lang)
             pos_english = gen.generate(pos_text, style, prompt_type='positive')
             neg_english = gen.generate(neg_text, style, prompt_type='negative')
             style_display = style
@@ -244,7 +250,12 @@ def api_generate():
         return jsonify({
             'success': True,
             'positive': pos_english,
-            'negative': neg_english
+            'negative': neg_english,
+            'language': {
+                'code': detected_lang,
+                'name': lang_name,
+                'confidence': confidence
+            }
         })
 
     except RuntimeError as e:
@@ -484,6 +495,45 @@ def api_search_by_tags():
         'items': [asdict(item) for item in items],
         'count': len(items)
     })
+
+
+@app.route('/api/detect-language', methods=['POST'])
+def api_detect_language():
+    """检测输入文本的语言"""
+    try:
+        data = request.json
+        if not data:
+            return jsonify({'error': '缺少请求数据'}), 400
+
+        text = data.get('text', '').strip()
+        if not text:
+            return jsonify({'error': '请提供文本内容'}), 400
+
+        # 验证文本长度
+        if len(text) > 5000:
+            return jsonify({'error': '文本过长，最多 5000 字符'}), 400
+
+        # XSS 检测
+        has_xss, desc = detect_xss(text)
+        if has_xss:
+            return jsonify({'error': f'文本包含不安全内容：{desc}'}), 400
+
+        # 检测语言
+        lang_code, confidence = detect_language(text)
+        lang_name = get_language_name(lang_code)
+
+        return jsonify({
+            'success': True,
+            'language': {
+                'code': lang_code,
+                'name': lang_name,
+                'confidence': round(confidence, 2)
+            }
+        })
+
+    except Exception as e:
+        log_error(f'Language detection error: {str(e)}', exception=e)
+        return jsonify({'error': '语言检测失败'}), 500
 
 
 @app.route('/api/config', methods=['GET'])

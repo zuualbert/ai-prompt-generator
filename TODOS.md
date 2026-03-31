@@ -751,11 +751,27 @@
 - **成本/风险：**
   - 需修改 prompt 生成逻辑
   - 需处理多语言输入检测
-- **状态：** PENDING
+- **状态：** COMPLETED (2026-04-01)
+- **修复详情：**
+  - language_detector.py: 新增语言检测模块
+    - detect_language(): 基于 Unicode 范围检测中文/日文/英文
+    - get_language_name(): 获取语言中文名称
+    - 支持 hiragana/katakana 日文假名检测
+  - prompt_generator.py: 修改生成逻辑支持多语言
+    - 新增 _build_system_prompt_multi() 方法
+    - 英文输入直接优化，不翻译
+    - 日文输入翻译成英文
+    - 中文输入保持原有逻辑
+  - app.py: 新增 API 端点
+    - /api/detect-language: 独立语言检测 API
+    - /api/generate 返回 language 字段
+  - HTML: 新增语言检测结果显示区域
+  - CSS: 新增 .language-section, .lang-badge 样式
+  - JS: 新增 displayDetectedLanguage(), detectLanguageRealtime() 函数
 
 ---
 
-**最后更新：** 2026-03-31 (Phase 2 TODO-028/029 完成)
+**最后更新：** 2026-04-01 (Phase 2 全部完成)
 
 ---
 
@@ -763,6 +779,8 @@
 
 | 状态 | 数量 |
 |------|------|
-| ✅ COMPLETED | 29 |
+| ✅ COMPLETED | 30 |
 | ⏸️ DEFERRED | 0 |
-| 📝 PENDING | 1 |
+| 📝 PENDING | 0 |
+
+**Phase 2 全部完成！**

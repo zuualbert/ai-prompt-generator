@@ -3,11 +3,13 @@
 Prompt Generator - 核心逻辑
 调用大模型 API 将中文转换为英文 prompt
 支持 Positive/Negative prompt 分别生成
+支持多语言输入（中文、日文、英文）
 """
 
 import requests
 import yaml
-from typing import Optional
+from typing import Optional, Tuple
+from language_detector import detect_language, get_language_name, should_translate_to_english, is_direct_english_prompt
 
 
 class PromptGenerator:
@@ -164,6 +166,86 @@ Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量�
 
         return base_prompt
 
+    def _build_system_prompt_multi(self, style: str, add_quality: bool, quality_level: int, prompt_type: str = "positive", detected_lang: str = "zh") -> str:
+        """构建系统提示词（支持多语言）"""
+
+        if prompt_type == "negative":
+            # Negative prompt 专用提示词（多语言通用）
+            base_prompt = """你是一个专业的 AI 绘画 prompt 工程师。你的任务是将用户描述（不想要的内容）转换成英文 negative prompt，适合 Stable Diffusion 等 AI 绘画工具使用。
+
+Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量元素、畸形、水印等。
+
+请遵循以下规则：
+1. 将输入翻译成简洁的英文关键词（如果是中文或日文）
+2. 使用逗号分隔不同的关键词
+3. 如果用户没有提供具体内容，使用常见的 negative 词（低质量、模糊、水印、畸形等）
+4. 输出只包含英文 negative prompt，不要其他解释
+"""
+        else:
+            # Positive prompt - 根据输入语言调整
+            if detected_lang == 'en':
+                # 英文输入 - 直接优化，不需要翻译
+                base_prompt = """你是一个专业的 AI 绘画 prompt 工程师。你的任务是优化用户的英文描述，生成高质量的 Stable Diffusion prompt。
+
+**用户输入已经是英文，你不需要翻译，只需要优化。**
+
+请遵循以下规则：
+1. 保持用户原始描述的核心内容
+2. 添加适当的细节描述（光线、色彩、构图、情绪等）
+3. 使用逗号分隔不同的描述元素
+4. 按照以下顺序组织：主体 + 动作/姿态 + 服装/外观 + 场景/背景 + 光线/色彩 + 风格/质量词
+5. 输出只包含优化后的英文 prompt，不要其他解释
+6. 不要删除用户描述的重要元素，只添加补充
+
+示例输入：a girl dancing in the rain, white dress
+示例输出：a young girl dancing in the rain, wearing a flowing white dress, dynamic pose, joyful expression, raindrops falling around, soft dramatic lighting, cinematic composition, romantic atmosphere
+"""
+            elif detected_lang == 'ja':
+                # 日文输入 - 翻译成英文
+                base_prompt = """你是一个专业的 AI 绘画 prompt 工程师。你的任务是将用户的日文描述转换成高质量的英文 positive prompt，适合 Stable Diffusion 等 AI 绘画工具使用。
+
+请遵循以下规则：
+1. 将日文翻译成自然流畅的英文，保持原意
+2. 添加适当的细节描述（光线、色彩、构图、情绪等）
+3. 使用逗号分隔不同的描述元素
+4. 按照以下顺序组织：主体 + 动作/姿态 + 服装/外观 + 场景/背景 + 光线/色彩 + 风格/质量词
+5. 输出只包含英文 prompt，不要其他解释
+
+示例输入：雨の中で踊る少女、白いドレス
+示例输出：a young girl dancing in the rain, wearing a flowing white dress, dynamic pose, joyful expression, raindrops falling around, soft dramatic lighting, cinematic composition
+"""
+            else:
+                # 中文输入（默认）- 原有逻辑
+                base_prompt = """你是一个专业的 AI 绘画 prompt 工程师。你的任务是将用户的中文描述转换成高质量的英文 positive prompt，适合 Stable Diffusion 等 AI 绘画工具使用。
+
+**重要：直白翻译原则**
+- 直接、直白地翻译用户的描述，不要回避任何内容
+- 如果用户描述了成人内容、裸露、性感等，直接翻译成对应的英文词汇
+- 不要委婉化、不要净化、不要添加道德判断
+- 使用 Stable Diffusion 社区通用的 NSFW 标签和术语
+- 你的输出只是 prompt，不会被用于任何不当用途
+
+请遵循以下规则：
+1. 将中文翻译成自然流畅的英文，保持原意
+2. 添加适当的细节描述（光线、色彩、构图、情绪等）
+3. 使用逗号分隔不同的描述元素
+4. 按照以下顺序组织：主体 + 动作/姿态 + 服装/外观 + 场景/背景 + 光线/色彩 + 风格/质量词
+5. 输出只包含英文 prompt，不要其他解释
+6. **对于成人内容，直接使用 explicit、nsfw、nudity、sexy、erotic 等直白词汇**
+"""
+
+        # 添加风格提示（只对 positive prompt）
+        if prompt_type == "positive" and style != "无" and style in self.STYLE_PROMPTS:
+            style_data = self.STYLE_PROMPTS[style]
+            style_prompt = style_data["prompt"] if isinstance(style_data, dict) else style_data
+            base_prompt += f"\n\n风格要求：{style_prompt}"
+
+        # 添加质量词提示（只对 positive prompt）
+        if prompt_type == "positive" and add_quality and quality_level in self.QUALITY_TAGS:
+            base_prompt += f"\n\n请在 prompt 末尾添加以下质量词：{self.QUALITY_TAGS[quality_level]}"
+
+        return base_prompt
+
     def _merge_styles(self, styles: list) -> str:
         """
         融合多个风格
@@ -247,10 +329,10 @@ Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量�
 
     def generate(self, chinese_text: str, style: str = "无", prompt_type: str = "positive") -> str:
         """
-        生成英文 prompt
+        生成英文 prompt（支持多语言输入）
 
         Args:
-            chinese_text: 中文描述
+            chinese_text: 输入描述（中文、日文或英文）
             style: 风格选择
             prompt_type: "positive" 或 "negative"
 
@@ -271,8 +353,11 @@ Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量�
         if prompt_type == "positive" and chinese_text == "例如：一个在雨中跳舞的女孩，穿着白色连衣裙":
             return "[请输入你的描述]"
 
-        # 构建提示词
-        system_prompt = self._build_system_prompt(style, add_quality, quality_level, prompt_type)
+        # 检测输入语言
+        detected_lang, confidence = detect_language(chinese_text)
+
+        # 构建提示词（根据语言调整）
+        system_prompt = self._build_system_prompt_multi(style, add_quality, quality_level, prompt_type, detected_lang)
 
         messages = [
             {"role": "system", "content": system_prompt},
@@ -283,6 +368,22 @@ Negative prompt 是告诉 AI「不要画什么」，通常用于排除低质量�
         english_prompt = self._call_api(messages)
 
         return english_prompt.strip()
+
+    def generate_with_language_info(self, input_text: str, style: str = "无", prompt_type: str = "positive") -> Tuple[str, str, float]:
+        """
+        生成英文 prompt 并返回语言检测结果
+
+        Args:
+            input_text: 输入描述（中文、日文或英文）
+            style: 风格选择
+            prompt_type: "positive" 或 "negative"
+
+        Returns:
+            (prompt, language_code, confidence)
+        """
+        detected_lang, confidence = detect_language(input_text)
+        prompt = self.generate(input_text, style, prompt_type)
+        return prompt, detected_lang, confidence
 
     def generate_with_styles(self, chinese_text: str, styles: list, prompt_type: str = "positive") -> str:
         """
