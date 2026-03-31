@@ -198,6 +198,10 @@ async function generatePrompt() {
             $('negOutput').value = data.negative || '';
             showStatus('生成成功！', 'success');
 
+            // 添加成功动画
+            $('generateBtn').classList.add('success');
+            setTimeout(() => $('generateBtn').classList.remove('success'), 500);
+
             // 记录生成的中文，显示评分按钮
             lastGeneratedChinese = posText;
             $('rateBtn').style.display = 'inline-flex';
@@ -881,6 +885,19 @@ document.addEventListener('DOMContentLoaded', () => {
     $('dualGenerateBtn').addEventListener('click', dualGenerate);
     $('useEnhanced').addEventListener('click', useEnhancedPrompt);
 
+    // 分层功能按钮
+    $('classifyBtn').addEventListener('click', classifyPrompt);
+    $('optimizeBtn').addEventListener('click', optimizeLayers);
+    $('combineLayersBtn').addEventListener('click', combineLayers);
+    $('closeLayer').addEventListener('click', () => {
+        $('layerSection').style.display = 'none';
+    });
+
+    // 导出按钮
+    $('exportBtn').addEventListener('click', openExportModal);
+    $('exportJSON').addEventListener('click', exportAsJSON);
+    $('exportTXT').addEventListener('click', exportAsTXT);
+
     // 关闭建议区域
     $('closeSuggestions').addEventListener('click', () => {
         $('suggestionsSection').style.display = 'none';
@@ -1081,11 +1098,15 @@ function initSuggestions() {
 
         if (text.length < 5) {
             $('suggestionsSection').style.display = 'none';
+            $('styleSuggestionSection').style.display = 'none';
             return;
         }
 
         // 防抖：300ms 后发起请求
-        suggestTimeout = setTimeout(() => fetchSuggestions(text), 300);
+        suggestTimeout = setTimeout(() => {
+            fetchSuggestions(text);
+            getStyleSuggestions(); // 同时获取风格推荐
+        }, 300);
     });
 }
 
@@ -1201,4 +1222,241 @@ function addToInput(text) {
     input.setSelectionRange(input.value.length, input.value.length);
 
     showStatus(`已添加：「${text}」`, 'success');
+}
+
+// ==================== Layer Classification Features ====================
+
+let currentLayers = {
+    subject: '',
+    environment: '',
+    lighting: '',
+    composition: '',
+    quality: ''
+};
+
+// 风格推荐
+async function getStyleSuggestions() {
+    const chinese = $('posInput').value.trim();
+    const styles = [...selectedStyles]; // 从全局变量获取当前选择的风格
+
+    if (!chinese) return;
+
+    try {
+        const response = await fetch('/api/style-suggestion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chinese: chinese, styles: styles })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            // 显示冲突警告
+            if (data.has_conflicts) {
+                const conflictTexts = data.conflicts.map(c => `${c[0]} ↔ ${c[1]}（${c[2]}）`).join('、');
+                $('conflictText').textContent = `风格冲突：${conflictTexts}`;
+                $('styleConflictWarning').style.display = 'flex';
+            } else {
+                $('styleConflictWarning').style.display = 'none';
+            }
+
+            // 显示推荐
+            if (data.recommendations.length > 0) {
+                const recHtml = data.recommendations.map(r => `
+                    <div class="style-rec-item" onclick="selectRecommendedStyle('${escapeHtml(r.name)}')" title="${escapeHtml(r.reason)}">
+                        ${escapeHtml(r.name)}
+                        <span class="style-rec-reason">${Math.round(r.confidence * 100)}%</span>
+                    </div>
+                `).join('');
+                $('styleRecommendations').innerHTML = recHtml;
+                $('styleSuggestionSection').style.display = 'block';
+            } else {
+                $('styleSuggestionSection').style.display = 'none';
+            }
+        }
+    } catch (error) {
+        console.error('Style suggestion error:', error);
+    }
+}
+
+// 选择推荐的风格
+function selectRecommendedStyle(styleName) {
+    // 检查是否已选择
+    if (selectedStyles.includes(styleName)) {
+        showStatus(`风格「${styleName}」已选择`, 'info');
+        return;
+    }
+
+    // 添加到已选风格
+    if ($('styleMixMode').checked) {
+        // 混合模式
+        selectedStyles.push(styleName);
+        updateSelectedStylesDisplay();
+    } else {
+        // 单选模式
+        selectedStyles = [styleName];
+        currentStyle = styleName;
+        updateCurrentStyleDisplay(styleName);
+    }
+
+    showStatus(`已选择风格：${styleName}`, 'success');
+
+    // 重新获取推荐
+    getStyleSuggestions();
+}
+
+// 分层分析
+async function classifyPrompt() {
+    const chinese = $('posInput').value.trim();
+    if (!chinese) {
+        showStatus('请先输入中文描述', 'error');
+        return;
+    }
+
+    $('classifyBtn').disabled = true;
+    showStatus('正在分析 Prompt 层次...', 'loading');
+
+    try {
+        const response = await fetch('/api/classify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chinese: chinese })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            currentLayers = data.layers;
+            displayLayers(data.layers);
+            $('layerSection').style.display = 'block';
+            showStatus('分层分析完成！', 'success');
+        } else {
+            showStatus(data.error || '分层失败', 'error');
+        }
+    } catch (error) {
+        showStatus('网络错误：' + error.message, 'error');
+    } finally {
+        $('classifyBtn').disabled = false;
+    }
+}
+
+// 显示分层结果
+function displayLayers(layers) {
+    $('layerSubject').textContent = layers.subject || '-';
+    $('layerEnvironment').textContent = layers.environment || '-';
+    $('layerLighting').textContent = layers.lighting || '-';
+    $('layerComposition').textContent = layers.composition || '-';
+    $('layerQuality').textContent = layers.quality || '-';
+}
+
+// 一键优化
+async function optimizeLayers() {
+    if (!currentLayers.subject && !currentLayers.environment) {
+        showStatus('请先进行分层分析', 'error');
+        return;
+    }
+
+    $('optimizeBtn').disabled = true;
+    showStatus('正在优化 Prompt...', 'loading');
+
+    try {
+        const response = await fetch('/api/optimize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ layers: currentLayers })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            currentLayers = data.layers;
+            displayLayers(data.layers);
+
+            // 如果有合并结果，更新输出框
+            if (data.combined) {
+                $('posOutput').value = data.combined;
+            }
+
+            showStatus('优化完成！', 'success');
+        } else {
+            showStatus(data.error || '优化失败', 'error');
+        }
+    } catch (error) {
+        showStatus('网络错误：' + error.message, 'error');
+    } finally {
+        $('optimizeBtn').disabled = false;
+    }
+}
+
+// 合并各层并复制
+function combineLayers() {
+    const parts = [];
+    if (currentLayers.subject) parts.push(currentLayers.subject);
+    if (currentLayers.environment) parts.push(currentLayers.environment);
+    if (currentLayers.lighting) parts.push(currentLayers.lighting);
+    if (currentLayers.composition) parts.push(currentLayers.composition);
+    if (currentLayers.quality) parts.push(currentLayers.quality);
+
+    const combined = parts.join(', ');
+
+    if (combined) {
+        copyToClipboard(combined);
+        showStatus('已复制合并后的 Prompt', 'success');
+    } else {
+        showStatus('没有可合并的内容', 'error');
+    }
+}
+
+// ==================== Export Features ====================
+
+function openExportModal() {
+    openModal('exportModal');
+}
+
+function exportAsJSON() {
+    const data = {
+        positive: $('posOutput').value,
+        negative: $('negOutput').value,
+        style: currentStyle,
+        layers: currentLayers,
+        timestamp: new Date().toISOString()
+    };
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, `prompt-${Date.now()}.json`);
+    closeModal('exportModal');
+    showStatus('已导出 JSON 文件', 'success');
+}
+
+function exportAsTXT() {
+    const pos = $('posOutput').value;
+    const neg = $('negOutput').value;
+
+    let content = `=== POSITIVE PROMPT ===\n`;
+    if (currentLayers.subject) content += `[主体] ${currentLayers.subject}\n`;
+    if (currentLayers.environment) content += `[环境] ${currentLayers.environment}\n`;
+    if (currentLayers.lighting) content += `[光线] ${currentLayers.lighting}\n`;
+    if (currentLayers.composition) content += `[构图] ${currentLayers.composition}\n`;
+    if (currentLayers.quality) content += `[质量] ${currentLayers.quality}\n`;
+    if (!currentLayers.subject && pos) content += `${pos}\n`;
+
+    content += `\n=== NEGATIVE PROMPT ===\n${neg || '(无)'}\n`;
+    content += `\n=== 风格 ===\n${currentStyle}\n`;
+    content += `\n=== 导出时间 ===\n${new Date().toLocaleString()}\n`;
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    downloadBlob(blob, `prompt-${Date.now()}.txt`);
+    closeModal('exportModal');
+    showStatus('已导出 TXT 文件', 'success');
+}
+
+function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }

@@ -104,6 +104,22 @@
                             </div>
                             <div class="style-description" id="styleDescription">不添加任何风格提示词</div>
                         </div>
+
+                        <!-- 风格推荐区域 -->
+                        <div class="style-suggestion-section" id="styleSuggestionSection" style="display: none;">
+                            <div class="suggestion-header">
+                                <span class="suggestion-title">🎨 推荐风格</span>
+                            </div>
+                            <div class="style-recommendations" id="styleRecommendations">
+                                <!-- 动态生成推荐 -->
+                            </div>
+                        </div>
+
+                        <!-- 风格冲突警告 -->
+                        <div class="style-conflict-warning" id="styleConflictWarning" style="display: none;">
+                            <span class="conflict-icon">⚠️</span>
+                            <span class="conflict-text" id="conflictText"></span>
+                        </div>
                     </div>
                 </div>
 
@@ -116,6 +132,9 @@
                     </button>
                     <button class="btn btn-ghost" id="abCompareBtn">
                         🔀 A/B 对比生成
+                    </button>
+                    <button class="btn btn-ghost" id="classifyBtn" title="分层分析 Prompt">
+                        📊 分层分析
                     </button>
                 </div>
             </section>
@@ -153,6 +172,40 @@
                     </div>
                 </div>
 
+                <!-- 分层显示区域 -->
+                <div class="layer-section" id="layerSection" style="display: none;">
+                    <div class="layer-header">
+                        <span class="layer-title">📊 Prompt 分层分析</span>
+                        <button class="btn-close-sm" id="closeLayer">×</button>
+                    </div>
+                    <div class="layer-content">
+                        <div class="layer-item layer-subject">
+                            <div class="layer-label">👤 主体层</div>
+                            <div class="layer-text" id="layerSubject">-</div>
+                        </div>
+                        <div class="layer-item layer-environment">
+                            <div class="layer-label">🏞️ 环境层</div>
+                            <div class="layer-text" id="layerEnvironment">-</div>
+                        </div>
+                        <div class="layer-item layer-lighting">
+                            <div class="layer-label">💡 光线层</div>
+                            <div class="layer-text" id="layerLighting">-</div>
+                        </div>
+                        <div class="layer-item layer-composition">
+                            <div class="layer-label">📐 构图层</div>
+                            <div class="layer-text" id="layerComposition">-</div>
+                        </div>
+                        <div class="layer-item layer-quality">
+                            <div class="layer-label">✨ 质量层</div>
+                            <div class="layer-text" id="layerQuality">-</div>
+                        </div>
+                    </div>
+                    <div class="layer-actions">
+                        <button class="btn btn-primary btn-sm" id="optimizeBtn" title="一键优化各层描述">✨ 一键优化</button>
+                        <button class="btn btn-sm" id="combineLayersBtn" title="合并各层为完整 Prompt">📋 合并复制</button>
+                    </div>
+                </div>
+
                 <!-- 实时建议区域 -->
                 <div class="suggestions-section" id="suggestionsSection" style="display: none;">
                     <div class="suggestions-header">
@@ -187,6 +240,7 @@
                     <button class="btn" id="copyPos">📋 复制 Positive</button>
                     <button class="btn" id="copyNeg">📋 复制 Negative</button>
                     <button class="btn btn-success" id="copyAll">📋📋 复制全部</button>
+                    <button class="btn btn-ghost" id="exportBtn">📥 导出</button>
                     <button class="btn btn-gray" id="clearText">🗑️ 清空</button>
                 </div>
             </section>
@@ -270,6 +324,28 @@
             <div class="modal-footer">
                 <button class="btn btn-gray" onclick="closeModal('settingsModal')">取消</button>
                 <button class="btn btn-primary" id="saveSettings">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导出模态框 -->
+    <div class="modal" id="exportModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>📥 导出 Prompt</h2>
+                <button class="btn-close" onclick="closeModal('exportModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <button class="btn btn-block" id="exportJSON">
+                        📄 JSON 格式
+                        <span class="export-hint">结构化数据，适合备份和分享</span>
+                    </button>
+                    <button class="btn btn-block" id="exportTXT">
+                        📝 TXT 格式
+                        <span class="export-hint">纯文本格式，便于复制粘贴</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>

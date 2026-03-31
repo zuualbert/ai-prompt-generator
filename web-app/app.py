@@ -11,6 +11,8 @@ from flask import Flask, render_template, request, jsonify
 from prompt_generator import PromptGenerator
 from history_store import HistoryStore
 from style_store import StyleStore
+from layer_classifier import LayerClassifier
+from style_merger import StyleMerger
 from security import (
     MAX_CONTENT_LENGTH,
     validate_request,
@@ -1142,6 +1144,140 @@ def api_style_preview(style_name):
 
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/classify', methods=['POST'])
+def api_classify():
+    """将中文描述分类成五个层次"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'chinese': str},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        chinese = data.get('chinese', '').strip()
+
+        # 长度验证
+        if len(chinese) > 2000:
+            return jsonify({'error': '中文描述过长'}), 400
+
+        # XSS 检测
+        has_xss, desc = detect_xss(chinese)
+        if has_xss:
+            return jsonify({'error': f'中文描述包含不安全内容：{desc}'}), 400
+
+        if not chinese:
+            return jsonify({'error': '请输入中文描述'}), 400
+
+        gen = get_generator()
+        classifier = LayerClassifier(gen)
+        layers = classifier.classify(chinese)
+
+        return jsonify({
+            'success': True,
+            'layers': layers
+        })
+
+    except RuntimeError as e:
+        log_error(f'Runtime error in classify: {str(e)}', exception=e)
+        return jsonify({'error': str(e)}), 503
+    except Exception as e:
+        log_error(f'Unexpected error in classify: {str(e)}', exception=e)
+        return jsonify({'error': '分层失败：' + str(e)}), 500
+
+
+@app.route('/api/optimize', methods=['POST'])
+def api_optimize():
+    """一键优化各层次描述"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'layers': dict},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        layers = data.get('layers', {})
+
+        # 验证各层次
+        for layer_name in ['subject', 'environment', 'lighting', 'composition', 'quality']:
+            layer_value = layers.get(layer_name, '')
+            if not isinstance(layer_value, str):
+                return jsonify({'error': f'{layer_name} 必须是字符串'}), 400
+            if len(layer_value) > 2000:
+                return jsonify({'error': f'{layer_name} 过长'}), 400
+            # XSS 检测
+            has_xss, desc = detect_xss(layer_value)
+            if has_xss:
+                return jsonify({'error': f'{layer_name} 包含不安全内容：{desc}'}), 400
+
+        gen = get_generator()
+        classifier = LayerClassifier(gen)
+        optimized = classifier.optimize(layers)
+
+        return jsonify({
+            'success': True,
+            'layers': optimized,
+            'combined': optimized.get('combined', classifier.combine_layers(optimized))
+        })
+
+    except RuntimeError as e:
+        log_error(f'Runtime error in optimize: {str(e)}', exception=e)
+        return jsonify({'error': str(e)}), 503
+    except Exception as e:
+        log_error(f'Unexpected error in optimize: {str(e)}', exception=e)
+        return jsonify({'error': '优化失败：' + str(e)}), 500
+
+
+@app.route('/api/style-suggestion', methods=['POST'])
+def api_style_suggestion():
+    """获取风格推荐和冲突检测"""
+    try:
+        data = request.json
+
+        chinese = data.get('chinese', '').strip()
+        styles = data.get('styles', [])
+
+        # 验证
+        if not isinstance(styles, list):
+            return jsonify({'error': 'styles 必须是数组'}), 400
+
+        # XSS 检测
+        has_xss, desc = detect_xss(chinese)
+        if has_xss:
+            return jsonify({'error': f'中文描述包含不安全内容：{desc}'}), 400
+
+        for style in styles:
+            if not isinstance(style, str):
+                return jsonify({'error': '风格名称必须是字符串'}), 400
+            has_xss, desc = detect_xss(style)
+            if has_xss:
+                return jsonify({'error': f'风格名称包含不安全内容：{desc}'}), 400
+
+        gen = get_generator()
+        merger = StyleMerger(gen)
+        suggestion = merger.get_style_suggestion(chinese, styles)
+
+        return jsonify({
+            'success': True,
+            'conflicts': suggestion['conflicts'],
+            'recommendations': suggestion['recommendations'],
+            'has_conflicts': suggestion['has_conflicts']
+        })
+
+    except Exception as e:
+        log_error(f'Unexpected error in style-suggestion: {str(e)}', exception=e)
+        return jsonify({'error': '风格建议失败：' + str(e)}), 500
 
 
 if __name__ == '__main__':
