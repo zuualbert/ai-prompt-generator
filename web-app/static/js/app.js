@@ -624,6 +624,9 @@ function openSettings() {
             $('qualityLevelValue').textContent = config.prompt.quality_level;
         });
 
+    // Render shortcuts list
+    renderShortcutsList();
+
     $('settingsModal').classList.add('show');
 }
 
@@ -990,32 +993,197 @@ function initQuickTags() {
 }
 
 // ==================== Keyboard Shortcuts ====================
+// Default shortcuts configuration
+const DEFAULT_SHORTCUTS = {
+    generate: { key: 'Enter', ctrl: true, shift: false, alt: false, action: 'generate', label: '生成 Prompt' },
+    toggleSidebar: { key: 'h', ctrl: true, shift: false, alt: false, action: 'toggleSidebar', label: '切换历史记录' },
+    openBatch: { key: 'b', ctrl: true, shift: false, alt: false, action: 'openBatch', label: '批量生成' },
+    openSettings: { key: 's', ctrl: true, shift: false, alt: false, action: 'openSettings', label: '打开设置' },
+    copyPositive: { key: 'C', ctrl: true, shift: true, alt: false, action: 'copyPositive', label: '复制 Positive Prompt' },
+    escape: { key: 'Escape', ctrl: false, shift: false, alt: false, action: 'closeModal', label: '关闭弹窗' }
+};
+
+// Load shortcuts from localStorage or use defaults
+let shortcutsConfig = JSON.parse(localStorage.getItem('shortcutsConfig')) || DEFAULT_SHORTCUTS;
+
+function getShortcutDisplay(shortcut) {
+    const parts = [];
+    if (shortcut.ctrl) parts.push('Ctrl');
+    if (shortcut.shift) parts.push('Shift');
+    if (shortcut.alt) parts.push('Alt');
+    parts.push(shortcut.key === 'Enter' ? 'Enter' : shortcut.key.toUpperCase());
+    return parts.join(' + ');
+}
+
+function matchesShortcut(e, shortcut) {
+    return e.key === shortcut.key &&
+           e.ctrlKey === shortcut.ctrl &&
+           e.shiftKey === shortcut.shift &&
+           e.altKey === shortcut.alt;
+}
+
+function executeShortcutAction(action) {
+    switch (action) {
+        case 'generate':
+            generatePrompt();
+            break;
+        case 'toggleSidebar':
+            $('sidebar').classList.toggle('collapsed');
+            break;
+        case 'openBatch':
+            openBatch();
+            break;
+        case 'openSettings':
+            openSettings();
+            break;
+        case 'copyPositive':
+            const posOutput = $('posOutput');
+            if (posOutput && posOutput.value) {
+                copyToClipboard(posOutput.value);
+                showStatus('已复制 Positive Prompt', 'success');
+            } else {
+                showStatus('没有可复制的 Prompt', 'warning');
+            }
+            break;
+        case 'closeModal':
+            const openModal = document.querySelector('.modal.show');
+            if (openModal) {
+                openModal.classList.remove('show');
+            }
+            break;
+    }
+}
+
 function initKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
-        // Ctrl+Enter: Generate
-        if (e.ctrlKey && e.key === 'Enter') {
-            e.preventDefault();
-            generatePrompt();
-        }
-        // Ctrl+H: Toggle sidebar
-        if (e.ctrlKey && e.key === 'h') {
-            e.preventDefault();
-            $('sidebar').classList.toggle('collapsed');
-        }
-        // Ctrl+B: Open batch
-        if (e.ctrlKey && e.key === 'b') {
-            e.preventDefault();
-            openBatch();
-        }
-        // Ctrl+S: Open settings (in input areas only, avoid browser save dialog)
-        if (e.ctrlKey && e.key === 's') {
-            const activeTag = document.activeElement.tagName;
-            if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') {
+        // Check all shortcuts from config
+        for (const [name, shortcut] of Object.entries(shortcutsConfig)) {
+            if (matchesShortcut(e, shortcut)) {
+                // For openSettings, only trigger in input areas to avoid browser save dialog
+                if (shortcut.action === 'openSettings') {
+                    const activeTag = document.activeElement.tagName;
+                    if (activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+                        continue;
+                    }
+                }
                 e.preventDefault();
-                openSettings();
+                executeShortcutAction(shortcut.action);
+                return;
             }
         }
     });
+}
+
+function resetShortcutsToDefault() {
+    shortcutsConfig = { ...DEFAULT_SHORTCUTS };
+    localStorage.setItem('shortcutsConfig', JSON.stringify(shortcutsConfig));
+    renderShortcutsList();
+    showStatus('快捷键已恢复默认', 'success');
+}
+
+function renderShortcutsList() {
+    const container = $('shortcutsList');
+    if (!container) return;
+
+    container.innerHTML = '';
+    for (const [name, shortcut] of Object.entries(shortcutsConfig)) {
+        const item = document.createElement('div');
+        item.className = 'shortcut-item';
+        item.dataset.name = name;
+
+        const display = getShortcutDisplay(shortcut);
+        item.innerHTML = `
+            <span class="shortcut-keys"><kbd>${display.replace(/ \+ /g, '</kbd> + <kbd>')}</kbd></span>
+            <span class="shortcut-label">${shortcut.label}</span>
+            <button class="btn btn-ghost btn-sm shortcut-edit" onclick="startEditShortcut('${name}')">✏️</button>
+        `;
+        container.appendChild(item);
+    }
+}
+
+let editingShortcut = null;
+let editListener = null;
+
+function startEditShortcut(name) {
+    editingShortcut = name;
+    const item = document.querySelector(`.shortcut-item[data-name="${name}"]`);
+    if (!item) return;
+
+    // Show editing state
+    item.classList.add('editing');
+    const keysSpan = item.querySelector('.shortcut-keys');
+    keysSpan.innerHTML = '<kbd class="recording">按下新快捷键...</kbd>';
+
+    // Disable other edit buttons
+    document.querySelectorAll('.shortcut-edit').forEach(btn => {
+        btn.disabled = btn.closest('.shortcut-item') !== item;
+    });
+
+    // Add temporary keydown listener for recording
+    editListener = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Escape cancels editing
+        if (e.key === 'Escape') {
+            cancelEditShortcut();
+            return;
+        }
+
+        // Only accept valid keys (letters, numbers, Enter, function keys)
+        const validKeys = /^[a-zA-Z0-9]$|^Enter$|^F[0-9]+$|^Arrow/;
+        if (!validKeys.test(e.key) && e.key !== 'Escape') {
+            return;
+        }
+
+        // Check for conflicts
+        const newShortcut = {
+            key: e.key,
+            ctrl: e.ctrlKey,
+            shift: e.shiftKey,
+            alt: e.altKey,
+            action: shortcutsConfig[name].action,
+            label: shortcutsConfig[name].label
+        };
+
+        // Check if this shortcut already exists
+        for (const [otherName, other] of Object.entries(shortcutsConfig)) {
+            if (otherName !== name && matchesShortcut(e, other)) {
+                showStatus(`快捷键冲突：已用于 "${other.label}"`, 'error');
+                return;
+            }
+        }
+
+        // Save new shortcut
+        shortcutsConfig[name] = newShortcut;
+        localStorage.setItem('shortcutsConfig', JSON.stringify(shortcutsConfig));
+
+        // Finish editing
+        finishEditShortcut();
+        showStatus(`快捷键已更新：${getShortcutDisplay(newShortcut)}`, 'success');
+    };
+
+    document.addEventListener('keydown', editListener, true);
+}
+
+function cancelEditShortcut() {
+    if (editListener) {
+        document.removeEventListener('keydown', editListener, true);
+        editListener = null;
+    }
+    editingShortcut = null;
+    renderShortcutsList();
+    document.querySelectorAll('.shortcut-edit').forEach(btn => btn.disabled = false);
+}
+
+function finishEditShortcut() {
+    if (editListener) {
+        document.removeEventListener('keydown', editListener, true);
+        editListener = null;
+    }
+    editingShortcut = null;
+    renderShortcutsList();
+    document.querySelectorAll('.shortcut-edit').forEach(btn => btn.disabled = false);
 }
 
 // ==================== Helper Functions ====================

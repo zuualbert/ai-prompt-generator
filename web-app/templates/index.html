@@ -302,28 +302,10 @@
 
                 <div class="form-section">
                     <h3>⌨️ 快捷键</h3>
-                    <div class="shortcuts-list">
-                        <div class="shortcut-item">
-                            <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
-                            <span>生成 Prompt</span>
-                        </div>
-                        <div class="shortcut-item">
-                            <kbd>Ctrl</kbd> + <kbd>H</kbd>
-                            <span>切换历史记录</span>
-                        </div>
-                        <div class="shortcut-item">
-                            <kbd>Ctrl</kbd> + <kbd>B</kbd>
-                            <span>批量生成</span>
-                        </div>
-                        <div class="shortcut-item">
-                            <kbd>Ctrl</kbd> + <kbd>S</kbd>
-                            <span>打开设置</span>
-                        </div>
-                        <div class="shortcut-item">
-                            <kbd>Esc</kbd>
-                            <span>关闭弹窗</span>
-                        </div>
+                    <div class="shortcuts-list" id="shortcutsList">
+                        <!-- 动态渲染 -->
                     </div>
+                    <button class="btn btn-gray btn-sm" onclick="resetShortcutsToDefault()">🔄 恢复默认</button>
                 </div>
 
                 <div class="form-section">
