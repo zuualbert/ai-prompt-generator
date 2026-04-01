@@ -779,9 +779,9 @@
 
 | 状态 | 数量 |
 |------|------|
-| ✅ COMPLETED | 30 |
+| ✅ COMPLETED | 31 |
 | ⏸️ DEFERRED | 0 |
-| 📝 PENDING | 0 |
+| 📝 PENDING | 4 |
 
 **Phase 2 全部完成！**
 
@@ -835,7 +835,14 @@
   - 自定义快捷键配置
 - **成本/风险：**
   - 需处理浏览器兼容性
-- **状态：** PENDING
+- **状态：** COMPLETED (2026-04-01)
+- **修复详情：**
+  - 新增 Ctrl+Shift+C 复制 Positive Prompt 快捷键
+  - 快捷键配置系统（DEFAULT_SHORTCUTS + localStorage）
+  - 点击编辑按钮录制新快捷键
+  - 支持恢复默认快捷键
+  - 添加编辑状态动画样式（pulse 动画）
+  - 快捷键冲突检测
 
 ---
 
