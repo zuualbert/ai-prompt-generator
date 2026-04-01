@@ -779,9 +779,9 @@
 
 | 状态 | 数量 |
 |------|------|
-| ✅ COMPLETED | 32 |
+| ✅ COMPLETED | 33 |
 | ⏸️ DEFERRED | 0 |
-| 📝 PENDING | 3 |
+| 📝 PENDING | 2 |
 
 **Phase 2 全部完成！**
 
@@ -802,7 +802,14 @@
 - **成本/风险：**
   - API 调用成本增加
   - 响应时间增加
-- **状态：** PENDING
+- **状态：** COMPLETED (2026-04-01) - 整合到 A/B 对比
+- **修复详情：**
+  - 整合到现有 A/B 对比模态框，添加模式切换
+  - 风格对比模式：选择 2-3 个风格对比效果（原有功能）
+  - 表达变体模式：选择简洁/详细/创意三种变体类型
+  - 新增 /api/variants API 端点
+  - prompt_generator.py 添加 generate_variants 方法
+  - 前端 switchABMode() 函数支持模式切换
 
 ---
 
