@@ -2197,3 +2197,114 @@ textarea:focus-visible {
 .variant-type-select .checkbox-label:hover {
     background: var(--bg-secondary);
 }
+
+/* ==================== 批量生成增强样式 ==================== */
+
+.batch-input-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.batch-examples {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.batch-examples .form-hint {
+    margin-right: 4px;
+}
+
+.batch-style-select {
+    display: flex;
+    gap: 10px;
+}
+
+.batch-style-select select {
+    flex: 1;
+    padding: 10px 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.batch-style-select select:hover {
+    border-color: var(--primary-color);
+}
+
+.batch-style-select select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(0, 180, 216, 0.2);
+}
+
+.batch-style-select select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.batch-results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 15px 0;
+    padding: 12px 15px;
+    background: var(--bg-card);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.batch-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.batch-actions .btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+/* 批量结果项复选框样式 */
+.result-item .batch-result-checkbox {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+.result-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 600px) {
+    .batch-input-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .batch-style-select {
+        flex-direction: column;
+    }
+
+    .batch-results-header {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .batch-actions {
+        width: 100%;
+        justify-content: center;
+    }
+}

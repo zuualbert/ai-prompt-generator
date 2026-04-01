@@ -517,22 +517,45 @@
             <div class="modal-body">
                 <div class="form-group">
                     <label>输入中文描述（每行一条）</label>
-                    <textarea id="batchInput" rows="10" placeholder="一个在雨中跳舞的女孩&#10;赛博朋克风格的城市夜景&#10;森林里的小木屋"></textarea>
-                    <p class="form-hint" id="lineCount">已输入 0 条</p>
+                    <textarea id="batchInput" rows="8" placeholder="一个在雨中跳舞的女孩&#10;赛博朋克风格的城市夜景&#10;森林里的小木屋"></textarea>
+                    <div class="batch-input-footer">
+                        <p class="form-hint" id="lineCount">已输入 0 条</p>
+                        <div class="batch-examples">
+                            <span class="form-hint">快捷示例：</span>
+                            <button class="btn btn-sm btn-ghost" onclick="addBatchExample('一个穿着和服的少女站在樱花树下')">🌸 樱花少女</button>
+                            <button class="btn btn-sm btn-ghost" onclick="addBatchExample('赛博朋克风格的霓虹街道')">🌃 赛博街道</button>
+                            <button class="btn btn-sm btn-ghost" onclick="addBatchExample('一个可爱的猫咪在窗边晒太阳')">🐱 晒太阳的猫</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>风格</label>
-                    <select id="batchStyle">
-                        {% for style in styles %}
-                        <option value="{{ style.name }}">{{ style.name }}</option>
-                        {% endfor %}
-                    </select>
+                    <div class="batch-style-select">
+                        <select id="batchStyleCategory" onchange="onBatchStyleCategoryChange()">
+                            <option value="">选择分类...</option>
+                        </select>
+                        <select id="batchStyleName" disabled>
+                            <option value="">先选择分类</option>
+                        </select>
+                    </div>
+                    <p class="form-hint">当前风格：<span id="batchCurrentStyle">无</span></p>
                 </div>
                 <div class="progress-section" id="progressSection" style="display: none;">
                     <div class="progress-bar">
                         <div class="progress-fill" id="progressFill"></div>
                     </div>
                     <p id="progressText">等待开始...</p>
+                    <div class="batch-results-header" id="batchResultsHeader" style="display: none;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="selectAllBatch" onchange="toggleSelectAllBatch()">
+                            <span>全选</span>
+                        </label>
+                        <div class="batch-actions">
+                            <button class="btn btn-sm" onclick="copySelectedBatch()">📋 复制选中</button>
+                            <button class="btn btn-sm" onclick="exportBatchJSON()">📄 导出 JSON</button>
+                            <button class="btn btn-sm" onclick="exportBatchTXT()">📝 导出 TXT</button>
+                        </div>
+                    </div>
                     <div class="results-list" id="resultsList"></div>
                 </div>
             </div>

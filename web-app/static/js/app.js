@@ -701,7 +701,91 @@ async function testConnection() {
 
 // ==================== Batch Generation Modal ====================
 function openBatch() {
+    // Initialize style dropdowns
+    initBatchStyleDropdown();
+    // Restore last selected style from localStorage
+    const lastStyle = localStorage.getItem('batchLastStyle') || '无';
+    setBatchStyle(lastStyle);
+    updateBatchLineCount();
     $('batchModal').classList.add('show');
+}
+
+let batchStyleData = {};
+let batchCurrentStyle = '无';
+
+function initBatchStyleDropdown() {
+    const categorySelect = $('batchStyleCategory');
+    const nameSelect = $('batchStyleName');
+
+    // Build style data from existing stylesData
+    const categories = {};
+    stylesData.forEach(s => {
+        const cat = s.category || '其他';
+        if (!categories[cat]) categories[cat] = [];
+        categories[cat].push(s);
+    });
+
+    batchStyleData = categories;
+
+    // Populate category dropdown
+    categorySelect.innerHTML = '<option value="">选择分类...</option>';
+    Object.keys(categories).sort().forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat + ' (' + categories[cat].length + ')';
+        categorySelect.appendChild(opt);
+    });
+}
+
+function onBatchStyleCategoryChange() {
+    const category = $('batchStyleCategory').value;
+    const nameSelect = $('batchStyleName');
+
+    if (!category) {
+        nameSelect.disabled = true;
+        nameSelect.innerHTML = '<option value="">先选择分类</option>';
+        return;
+    }
+
+    const styles = batchStyleData[category] || [];
+    nameSelect.disabled = false;
+    nameSelect.innerHTML = '<option value="">选择风格...</option>';
+    styles.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        opt.textContent = s.name;
+        if (s.description) opt.title = s.description;
+        nameSelect.appendChild(opt);
+    });
+}
+
+function onBatchStyleNameChange() {
+    batchCurrentStyle = $('batchStyleName').value || '无';
+    $('batchCurrentStyle').textContent = batchCurrentStyle;
+    localStorage.setItem('batchLastStyle', batchCurrentStyle);
+}
+
+function setBatchStyle(styleName) {
+    // Find the category for this style
+    for (const [cat, styles] of Object.entries(batchStyleData)) {
+        const found = styles.find(s => s.name === styleName);
+        if (found) {
+            $('batchStyleCategory').value = cat;
+            onBatchStyleCategoryChange();
+            $('batchStyleName').value = styleName;
+            onBatchStyleNameChange();
+            return;
+        }
+    }
+    // Default to "无"
+    batchCurrentStyle = '无';
+    $('batchCurrentStyle').textContent = '无';
+}
+
+function addBatchExample(text) {
+    const input = $('batchInput');
+    const currentText = input.value.trim();
+    input.value = currentText ? currentText + '\n' + text : text;
     updateBatchLineCount();
 }
 
@@ -714,12 +798,12 @@ function updateBatchLineCount() {
 async function startBatch() {
     const text = $('batchInput').value.trim();
     if (!text) {
-        alert('请输入要生成的内容');
+        showStatus('请输入要生成的内容', 'error');
         return;
     }
 
     const lines = text.split('\n').filter(line => line.trim());
-    const style = $('batchStyle').value;
+    const style = batchCurrentStyle;
 
     $('startBatch').disabled = true;
     $('startBatch').textContent = '生成中...';
@@ -768,22 +852,38 @@ async function startBatch() {
     }
 }
 
+let batchResults = [];  // Store batch results for export
+
 function handleBatchEvent(data) {
     if (data.type === 'start') {
+        batchResults = [];
         $('progressText').textContent = `开始生成 ${data.total} 条...`;
+        $('batchResultsHeader').style.display = 'none';
     } else if (data.type === 'progress') {
         // 更新进度条
         const percent = Math.round((data.index / data.total) * 100);
         $('progressFill').style.width = percent + '%';
         $('progressText').textContent = `进度: ${data.index}/${data.total} (${data.successCount} 成功, ${data.failCount} 失败)`;
 
+        // Store result
+        batchResults.push({
+            index: data.index,
+            input: data.input,
+            output: data.output,
+            success: data.success,
+            error: data.error
+        });
+
         // 添加结果项
         const container = $('resultsList');
         const div = document.createElement('div');
         div.className = `result-item ${data.success ? 'success' : 'error'}`;
+        div.dataset.index = data.index - 1;
         div.innerHTML = `
+            <input type="checkbox" class="batch-result-checkbox" data-index="${data.index - 1}" ${data.success ? 'checked' : ''}>
             <span class="result-icon">${data.success ? '✅' : '❌'}</span>
-            <span class="result-input">${escapeHtml(data.input)}${data.success ? ' → ' + escapeHtml(data.output) : ' → ' + escapeHtml(data.error || '失败')}</span>
+            <span class="result-input">${escapeHtml(data.input)}${data.success ? ' → ' + escapeHtml(data.output.substring(0, 60)) + (data.output.length > 60 ? '...' : '') : ' → ' + escapeHtml(data.error || '失败')}</span>
+            ${data.success ? `<button class="btn btn-ghost btn-sm" onclick="copyToClipboard(decodeURIComponent('${encodeURIComponent(data.output)}'))">📋</button>` : ''}
         `;
         container.appendChild(div);
 
@@ -792,12 +892,84 @@ function handleBatchEvent(data) {
 
     } else if (data.type === 'complete') {
         $('progressText').textContent = `✅ 完成！${data.successCount}/${data.total} 成功`;
+        $('batchResultsHeader').style.display = 'flex';
         showStatus(`批量生成完成：${data.successCount} 成功，${data.failCount} 失败`, 'success');
 
     } else if (data.type === 'error') {
         $('progressText').textContent = '❌ 错误：' + data.message;
         showStatus('生成失败：' + data.message, 'error');
     }
+}
+
+function toggleSelectAllBatch() {
+    const checked = $('selectAllBatch').checked;
+    document.querySelectorAll('.batch-result-checkbox').forEach(cb => {
+        cb.checked = checked;
+    });
+}
+
+function copySelectedBatch() {
+    const selected = getSelectedBatchResults();
+    if (selected.length === 0) {
+        showStatus('请先选择要复制的结果', 'warning');
+        return;
+    }
+    const text = selected.map(r => r.output).join('\n\n---\n\n');
+    copyToClipboard(text);
+    showStatus(`已复制 ${selected.length} 条结果`, 'success');
+}
+
+function getSelectedBatchResults() {
+    const selected = [];
+    document.querySelectorAll('.batch-result-checkbox:checked').forEach(cb => {
+        const index = parseInt(cb.dataset.index);
+        if (batchResults[index] && batchResults[index].success) {
+            selected.push(batchResults[index]);
+        }
+    });
+    return selected;
+}
+
+function exportBatchJSON() {
+    const selected = getSelectedBatchResults();
+    if (selected.length === 0) {
+        showStatus('请先选择要导出的结果', 'warning');
+        return;
+    }
+    const data = {
+        exportTime: new Date().toISOString(),
+        style: batchCurrentStyle,
+        count: selected.length,
+        results: selected.map(r => ({
+            input: r.input,
+            output: r.output
+        }))
+    };
+    downloadFile(JSON.stringify(data, null, 2), 'batch-results.json', 'application/json');
+    showStatus(`已导出 ${selected.length} 条结果 (JSON)`, 'success');
+}
+
+function exportBatchTXT() {
+    const selected = getSelectedBatchResults();
+    if (selected.length === 0) {
+        showStatus('请先选择要导出的结果', 'warning');
+        return;
+    }
+    const lines = selected.map(r => `【中文】${r.input}\n【英文】${r.output}`);
+    downloadFile(lines.join('\n\n' + '='.repeat(40) + '\n\n'), 'batch-results.txt', 'text/plain');
+    showStatus(`已导出 ${selected.length} 条结果 (TXT)`, 'success');
+}
+
+function downloadFile(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
 
 function renderBatchResults(results) {
