@@ -1695,6 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('abCompareBtn').addEventListener('click', openABModal);
     $('startAB').addEventListener('click', startABCompare);
     $('openBatch').addEventListener('click', openBatch);
+    $('openInpaint').addEventListener('click', openInpaintModal);
     $('openSettings').addEventListener('click', openSettings);
     $('openTemplates').addEventListener('click', () => TemplatesModule.openTemplatesModal());
     $('openWordbank').addEventListener('click', () => WordBankModule.openWordbankModal());

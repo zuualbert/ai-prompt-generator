@@ -64,6 +64,7 @@
                     <button class="btn btn-ghost" id="openTemplates">📋 模板库</button>
                     <button class="btn btn-ghost" id="openWordbank">🔤 词库</button>
                     <button class="btn btn-ghost" id="openBatch">📦 批量生成</button>
+                    <button class="btn btn-ghost" id="openInpaint">🖼️ 图片优化</button>
                     <button class="btn btn-icon" id="themeToggle" title="切换主题">🌙</button>
                     <button class="btn btn-ghost" id="openSettings">⚙️ 设置</button>
                 </div>
@@ -687,9 +688,105 @@
         </div>
     </div>
 
+    <!-- 图片优化模态框 -->
+    <div class="modal" id="inpaintModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>🖼️ 图片优化</h2>
+                <button class="btn-close" onclick="closeModal('inpaintModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <!-- SD WebUI 状态 -->
+                <div class="inpaint-status" id="inpaintStatus">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">检查 SD WebUI 连接中...</span>
+                </div>
+
+                <!-- 上传区域 -->
+                <div class="inpaint-upload" id="inpaintUpload">
+                    <input type="file" id="inpaintFile" accept="image/*" hidden>
+                    <div class="upload-area" onclick="document.getElementById('inpaintFile').click()">
+                        <div class="upload-icon">📁</div>
+                        <p>点击上传图片或粘贴截图</p>
+                        <p class="upload-hint">支持 JPG、PNG 格式</p>
+                    </div>
+                </div>
+
+                <!-- 标注区域 -->
+                <div class="inpaint-workspace" id="inpaintWorkspace" style="display: none;">
+                    <div class="inpaint-canvas-container">
+                        <canvas id="inpaintCanvas"></canvas>
+                        <canvas id="inpaintMaskCanvas" style="display: none;"></canvas>
+                    </div>
+                    <div class="inpaint-tools">
+                        <div class="tool-group">
+                            <label>画笔大小：</label>
+                            <input type="range" id="brushSize" min="5" max="100" value="30">
+                            <span id="brushSizeValue">30</span>
+                        </div>
+                        <div class="tool-buttons">
+                            <button class="btn btn-sm btn-ghost" onclick="clearInpaintMask()">🗑️ 清除标记</button>
+                            <button class="btn btn-sm btn-ghost" onclick="resetInpaintImage()">🔄 重新上传</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 问题类型选择 -->
+                <div class="inpaint-options" id="inpaintOptions" style="display: none;">
+                    <div class="form-group">
+                        <label>问题类型</label>
+                        <select id="problemType" onchange="onProblemTypeChange()">
+                            <option value="anatomy">解剖结构问题（手指、面部等）</option>
+                            <option value="background">背景问题（多余人物、物体等）</option>
+                            <option value="lighting">光线问题（光斑、曝光等）</option>
+                            <option value="artifact">瑕疵问题（水印、噪点等）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>具体问题</label>
+                        <select id="problemSubtype">
+                            <!-- 动态填充 -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>问题描述（可选）</label>
+                        <input type="text" id="problemDescription" placeholder="例如：多了一根手指">
+                    </div>
+                </div>
+
+                <!-- 结果对比 -->
+                <div class="inpaint-result" id="inpaintResult" style="display: none;">
+                    <div class="result-compare">
+                        <div class="compare-item">
+                            <label>原图</label>
+                            <img id="originalImage" alt="原图">
+                        </div>
+                        <div class="compare-item">
+                            <label>修复后</label>
+                            <img id="resultImage" alt="修复后">
+                        </div>
+                    </div>
+                    <div class="result-prompt">
+                        <label>使用的 Prompt：</label>
+                        <textarea id="resultPrompt" readonly></textarea>
+                    </div>
+                    <div class="result-actions">
+                        <button class="btn btn-primary" onclick="downloadInpaintResult()">📥 下载结果</button>
+                        <button class="btn btn-ghost" onclick="retryInpaint()">🔄 重试</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeModal('inpaintModal')">关闭</button>
+                <button class="btn btn-primary" id="startInpaint" onclick="submitInpaint()" disabled>✨ 开始修复</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/static/js/utils.js"></script>
     <script src="/static/js/templates.js"></script>
     <script src="/static/js/wordbank.js"></script>
+    <script src="/static/js/inpaint.js"></script>
     <script src="/static/js/app.js"></script>
 </body>
 </html>

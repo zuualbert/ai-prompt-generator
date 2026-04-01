@@ -28,6 +28,8 @@ from security import (
     require_json,
 )
 from logging_config import logger, log_error, log_info, log_warning
+from sd_webui_client import get_sd_client
+from inpaint_generator import generate_inpaint_prompt, get_problem_type_options, detect_problem_type
 
 app = Flask(__name__)
 
@@ -1481,6 +1483,108 @@ def api_style_suggestion():
     except Exception as e:
         log_error(f'Unexpected error in style-suggestion: {str(e)}', exception=e)
         return jsonify({'error': '风格建议失败：' + str(e)}), 500
+
+
+# ==================== Inpaint 图片优化 API ====================
+
+@app.route('/api/sd/status', methods=['GET'])
+def api_sd_status():
+    """检查 SD WebUI 连接状态"""
+    try:
+        client = get_sd_client(CONFIG_PATH)
+        connected, models = client.check_connection()
+        current_model = client.get_current_model() if connected else None
+
+        return jsonify({
+            'connected': connected,
+            'models': models,
+            'current_model': current_model
+        })
+    except Exception as e:
+        log_error(f'Error checking SD status: {str(e)}', exception=e)
+        return jsonify({'connected': False, 'error': str(e)})
+
+
+@app.route('/api/inpaint', methods=['POST'])
+def api_inpaint():
+    """执行图片 Inpainting 修复"""
+    try:
+        data = request.json
+
+        # 获取参数
+        image_base64 = data.get('image', '')
+        mask_base64 = data.get('mask', '')
+        problem_type = data.get('problem_type', 'artifact')
+        subtype = data.get('subtype', 'general')
+        description = data.get('description', '')
+        style = data.get('style', '')
+
+        # 参数验证
+        if not image_base64:
+            return jsonify({'error': '请上传图片'}), 400
+        if not mask_base64:
+            return jsonify({'error': '请标注修复区域'}), 400
+
+        # 移除 base64 前缀（如果有）
+        if ',' in image_base64:
+            image_base64 = image_base64.split(',')[1]
+        if ',' in mask_base64:
+            mask_base64 = mask_base64.split(',')[1]
+
+        # 获取修复 prompt
+        positive_prompt, negative_prompt = generate_inpaint_prompt(
+            problem_type=problem_type,
+            subtype=subtype,
+            description=description,
+            style=style
+        )
+
+        log_info('Inpaint request', problem_type=problem_type, subtype=subtype)
+
+        # 调用 SD WebUI
+        client = get_sd_client(CONFIG_PATH)
+
+        # 检查连接
+        connected, _ = client.check_connection()
+        if not connected:
+            return jsonify({'error': 'SD WebUI 未连接，请确认服务已启动'}), 503
+
+        # 执行 inpainting
+        success, message, result_base64 = client.inpaint(
+            image_base64=image_base64,
+            mask_base64=mask_base64,
+            prompt=positive_prompt,
+            negative_prompt=negative_prompt,
+            steps=25,
+            denoising_strength=0.75
+        )
+
+        if not success:
+            return jsonify({'error': message}), 500
+
+        return jsonify({
+            'success': True,
+            'image': result_base64,
+            'prompt': positive_prompt,
+            'negative_prompt': negative_prompt
+        })
+
+    except Exception as e:
+        log_error(f'Unexpected error in inpaint: {str(e)}', exception=e)
+        return jsonify({'error': '修复失败：' + str(e)}), 500
+
+
+@app.route('/api/inpaint/options', methods=['GET'])
+def api_inpaint_options():
+    """获取 Inpaint 选项（问题类型等）"""
+    try:
+        options = get_problem_type_options()
+        return jsonify({
+            'success': True,
+            'problem_types': options
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 
 if __name__ == '__main__':
