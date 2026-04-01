@@ -11,6 +11,7 @@ let lastGeneratedChinese = '';  // 记录最后生成的中文，用于评分
 let selectedStyles = ['无'];  // 多风格选择列表
 let stylesData = [];  // 风格数据
 let compareSelection = [];  // 对比模式选中的历史记录 ID
+let currentABMode = 'style';  // A/B 对比模式: 'style' 或 'variant'
 
 // ==================== Style Dropdown ====================
 function initStyleDropdown() {
@@ -822,7 +823,27 @@ function renderBatchResults(results) {
 
 // ==================== A/B Compare ====================
 
+function switchABMode(mode) {
+    currentABMode = mode;
+
+    // 更新按钮状态
+    document.querySelectorAll('.ab-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+
+    // 显示/隐藏对应内容
+    $('abStyleMode').style.display = mode === 'style' ? 'block' : 'none';
+    $('abVariantMode').style.display = mode === 'variant' ? 'block' : 'none';
+
+    // 清空结果
+    $('abResults').innerHTML = '';
+}
+
 function openABModal() {
+    // 重置为风格对比模式
+    currentABMode = 'style';
+    switchABMode('style');
+
     // 从实际风格按钮中获取风格列表
     const container = $('abStyleSelect');
     const styleButtons = document.querySelectorAll('.style-btn[data-style]');
@@ -850,6 +871,9 @@ function openABModal() {
         container.innerHTML += `<p class="form-hint" style="margin-top: 10px;">显示前 15 个风格，共 ${styles.length} 个可选</p>`;
     }
 
+    // 设置当前风格（用于变体模式）
+    $('abCurrentStyle').textContent = currentStyle;
+
     // 清空结果
     $('abResults').innerHTML = '';
     $('abLoading').style.display = 'none';
@@ -864,22 +888,6 @@ async function startABCompare() {
         return;
     }
 
-    // 获取选中的风格
-    const checkedStyles = [];
-    document.querySelectorAll('input[name="abStyle"]:checked').forEach(cb => {
-        checkedStyles.push(cb.value);
-    });
-
-    if (checkedStyles.length < 2) {
-        showStatus('请至少选择 2 个风格进行对比', 'error');
-        return;
-    }
-
-    if (checkedStyles.length > 3) {
-        showStatus('最多选择 3 个风格进行对比', 'error');
-        return;
-    }
-
     $('startAB').disabled = true;
     $('startAB').textContent = '生成中...';
     $('abLoading').style.display = 'block';
@@ -887,41 +895,13 @@ async function startABCompare() {
     $('abResults').innerHTML = '';
 
     try {
-        const results = [];
-        const total = checkedStyles.length;
-
-        for (let i = 0; i < total; i++) {
-            const style = checkedStyles[i];
-            $('abProgressText').textContent = `正在生成 ${style}...`;
-            $('abProgressFill').style.width = ((i + 1) / total * 100) + '%';
-
-            const response = await fetch('/api/generate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    positive: posText,
-                    negative: '',
-                    style: style,
-                    styles: [style]
-                })
-            });
-
-            const data = await response.json();
-            if (data.success) {
-                results.push({
-                    style: style,
-                    prompt: data.positive
-                });
-            } else {
-                results.push({
-                    style: style,
-                    error: data.error
-                });
-            }
+        if (currentABMode === 'variant') {
+            // 变体模式
+            await startVariantCompare(posText);
+        } else {
+            // 风格对比模式
+            await startStyleCompare(posText);
         }
-
-        // 显示结果
-        renderABResults(results, posText);
         $('abProgressText').textContent = '✅ 对比生成完成！';
 
     } catch (err) {
@@ -930,6 +910,128 @@ async function startABCompare() {
         $('startAB').disabled = false;
         $('startAB').textContent = '🔄 开始对比';
     }
+}
+
+async function startStyleCompare(posText) {
+    // 获取选中的风格
+    const checkedStyles = [];
+    document.querySelectorAll('input[name="abStyle"]:checked').forEach(cb => {
+        checkedStyles.push(cb.value);
+    });
+
+    if (checkedStyles.length < 2) {
+        showStatus('请至少选择 2 个风格进行对比', 'error');
+        $('startAB').disabled = false;
+        $('startAB').textContent = '🔄 开始对比';
+        return;
+    }
+
+    if (checkedStyles.length > 3) {
+        showStatus('最多选择 3 个风格进行对比', 'error');
+        $('startAB').disabled = false;
+        $('startAB').textContent = '🔄 开始对比';
+        return;
+    }
+
+    const results = [];
+    const total = checkedStyles.length;
+
+    for (let i = 0; i < total; i++) {
+        const style = checkedStyles[i];
+        $('abProgressText').textContent = `正在生成 ${style}...`;
+        $('abProgressFill').style.width = ((i + 1) / total * 100) + '%';
+
+        const response = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                positive: posText,
+                negative: '',
+                style: style,
+                styles: [style]
+            })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            results.push({
+                style: style,
+                prompt: data.positive
+            });
+        } else {
+            results.push({
+                style: style,
+                error: data.error
+            });
+        }
+    }
+
+    renderABResults(results, posText);
+}
+
+async function startVariantCompare(posText) {
+    // 获取选中的变体类型
+    const variantTypes = [];
+    document.querySelectorAll('input[name="variantType"]:checked').forEach(cb => {
+        variantTypes.push(cb.value);
+    });
+
+    if (variantTypes.length < 1) {
+        showStatus('请至少选择 1 种变体类型', 'error');
+        $('startAB').disabled = false;
+        $('startAB').textContent = '🔄 开始对比';
+        return;
+    }
+
+    $('abProgressText').textContent = '正在生成变体...';
+    $('abProgressFill').style.width = '50%';
+
+    const response = await fetch('/api/variants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            positive: posText,
+            style: currentStyle,
+            variant_types: variantTypes
+        })
+    });
+
+    $('abProgressFill').style.width = '100%';
+
+    const data = await response.json();
+    if (data.success) {
+        // 转换变体结果为 AB 结果格式
+        const results = data.variants.map(v => ({
+            style: v.type === 'concise' ? '简洁版' : (v.type === 'detailed' ? '详细版' : '创意版'),
+            prompt: v.prompt,
+            description: v.description
+        }));
+        renderVariantResults(results, posText, data.comparison);
+    } else {
+        showStatus('生成失败：' + data.error, 'error');
+    }
+}
+
+function renderVariantResults(results, originalText, comparison) {
+    const container = $('abResults');
+    container.innerHTML = `
+        <p class="form-hint" style="margin-bottom: 12px;">${escapeHtml(comparison)}</p>
+        ${results.map((r, index) => `
+            <div class="ab-result-card">
+                <div class="ab-result-header">
+                    <span class="ab-result-style">${escapeHtml(r.style)}</span>
+                    <div class="ab-result-actions">
+                        ${r.prompt ? `<button class="btn btn-sm" onclick="useABResult('${escapeHtml(r.style)}', \`${r.prompt.replace(/`/g, '\\`')}\`)">使用</button>` : ''}
+                        ${r.prompt ? `<button class="btn btn-sm" onclick="copyToClipboard(\`${r.prompt.replace(/`/g, '\\`')}\`)">📋</button>` : ''}
+                    </div>
+                </div>
+                <div class="ab-result-content">
+                    ${r.description ? `<p class="form-hint" style="margin-bottom: 8px;">${escapeHtml(r.description)}</p>` : ''}
+                    ${r.prompt ? escapeHtml(r.prompt) : '<span style="color: var(--danger-color);">生成失败</span>'}
+                </div>
+            </div>
+        `).join('')}
+    `;
 }
 
 function renderABResults(results, originalText) {

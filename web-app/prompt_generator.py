@@ -782,6 +782,120 @@ Positive Prompt：{positive_prompt}
                 }
             }
 
+    def generate_variants(self, chinese_text: str, style: str = "无", variant_types: list = None) -> dict:
+        """
+        生成不同表达方式的 prompt 变体
+
+        Args:
+            chinese_text: 中文描述
+            style: 风格选择
+            variant_types: 变体类型列表 ['concise', 'detailed', 'creative']
+
+        Returns:
+            dict: 包含各变体版本的 prompt
+        """
+        if variant_types is None:
+            variant_types = ['concise', 'detailed', 'creative']
+
+        prompt_config = self.config.get("prompt", {})
+        add_quality = prompt_config.get("add_quality_tags", True)
+        quality_level = prompt_config.get("quality_level", 9)
+
+        system_prompt = self._build_system_prompt(style, add_quality, quality_level, "positive")
+
+        # 构建变体指令
+        variant_descriptions = {
+            'concise': '简洁版：只保留核心关键词，去除冗余修饰，适合快速尝试',
+            'detailed': '详细版：添加丰富的细节描述、修饰词、光线和构图说明',
+            'creative': '创意版：加入意想不到的元素、风格碰撞、独特视角或惊喜元素'
+        }
+
+        requested_variants = [v for v in variant_types if v in variant_descriptions]
+        if not requested_variants:
+            requested_variants = ['concise', 'detailed', 'creative']
+
+        variants_instruction = f"""
+
+**额外要求：生成多个表达变体**
+
+请生成以下 {len(requested_variants)} 个不同表达方式的 prompt 变体：
+
+"""
+        for v in requested_variants:
+            variants_instruction += f"- {variant_descriptions[v]}\n"
+
+        variants_instruction += """
+
+输出格式（必须是有效的 JSON）：
+{"variants": [{"type": "concise", "prompt": "简洁版 prompt 内容", "description": "核心关键词精简"}, {"type": "detailed", "prompt": "详细版 prompt 内容", "description": "添加细节和修饰词"}, {"type": "creative", "prompt": "创意版 prompt 内容", "description": "加入创意元素"}], "comparison": "各版本适合不同场景，简洁版适合快速尝试，详细版追求质量，创意版探索新可能"}
+
+只输出 JSON，不要有其他文字。
+"""
+
+        messages = [
+            {"role": "system", "content": system_prompt + variants_instruction},
+            {"role": "user", "content": chinese_text}
+        ]
+
+        try:
+            result = self._call_api(messages)
+            import json
+
+            # 清理 markdown 代码块标记
+            result = result.strip()
+            if result.startswith("```json"):
+                result = result[7:]
+            elif result.startswith("```"):
+                result = result[3:]
+            if result.endswith("```"):
+                result = result[:-3]
+            result = result.strip()
+
+            variants_data = json.loads(result)
+
+            if "variants" not in variants_data:
+                # 单个结果作为所有变体
+                variants_data["variants"] = [
+                    {"type": v, "prompt": result, "description": variant_descriptions.get(v, "")}
+                    for v in requested_variants
+                ]
+
+            # 确保所有请求的变体类型都有
+            existing_types = [v.get("type") for v in variants_data.get("variants", [])]
+            for v in requested_variants:
+                if v not in existing_types:
+                    variants_data["variants"].append({
+                        "type": v,
+                        "prompt": self.generate(chinese_text, style, "positive"),
+                        "description": variant_descriptions.get(v, "")
+                    })
+
+            if "comparison" not in variants_data:
+                variants_data["comparison"] = "各变体适合不同使用场景"
+
+            return variants_data
+
+        except json.JSONDecodeError as e:
+            print(f"[generate_variants] JSON 解析错误: {e}")
+            single_result = self.generate(chinese_text, style, "positive")
+            return {
+                "variants": [
+                    {"type": v, "prompt": single_result, "description": variant_descriptions.get(v, "")}
+                    for v in requested_variants
+                ],
+                "comparison": f"JSON 解析错误，已生成单版本"
+            }
+        except Exception as e:
+            print(f"[generate_variants] 错误: {e}")
+            single_result = self.generate(chinese_text, style, "positive")
+            return {
+                "variants": [
+                    {"type": v, "prompt": single_result, "description": variant_descriptions.get(v, "")}
+                    for v in requested_variants
+                ],
+                "comparison": f"生成错误: {str(e)}"
+            }
+
     def suggest_improvements(self, chinese_text: str, partial_prompt: str = "") -> dict:
         """
         实时建议改进

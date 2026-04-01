@@ -1223,6 +1223,62 @@ def api_dual_generate():
         return jsonify({'error': '生成失败：' + str(e)}), 500
 
 
+@app.route('/api/variants', methods=['POST'])
+def api_generate_variants():
+    """生成表达变体"""
+    try:
+        data = request.json
+
+        # 验证 JSON schema
+        is_valid, error = validate_json_schema(
+            data,
+            {'positive': str, 'style': str, 'variant_types': list},
+            strict=False
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        pos_text = data.get('positive', '').strip()
+        style = data.get('style', '无')
+        variant_types = data.get('variant_types', ['concise', 'detailed', 'creative'])
+
+        # 长度验证
+        if len(pos_text) > 2000:
+            return jsonify({'error': 'Positive Prompt 过长'}), 400
+
+        # XSS 检测
+        for field_name, value in [('positive', pos_text), ('style', style)]:
+            has_xss, desc = detect_xss(value)
+            if has_xss:
+                return jsonify({'error': f'{field_name} 包含不安全内容：{desc}'}), 400
+
+        # 验证变体类型
+        valid_types = ['concise', 'detailed', 'creative']
+        variant_types = [v for v in variant_types if v in valid_types]
+        if not variant_types:
+            variant_types = ['concise', 'detailed', 'creative']
+
+        if not pos_text:
+            return jsonify({'error': '请输入描述'}), 400
+
+        gen = get_generator()
+        result = gen.generate_variants(pos_text, style, variant_types)
+
+        # 保存到历史（保存第一个变体）
+        if result.get('variants'):
+            first_variant = result['variants'][0].get('prompt', '')
+            history_store.add(pos_text, first_variant, style)
+
+        return jsonify({
+            'success': True,
+            'variants': result['variants'],
+            'comparison': result['comparison']
+        })
+
+    except Exception as e:
+        return jsonify({'error': '生成失败：' + str(e)}), 500
+
+
 @app.route('/api/suggest', methods=['POST'])
 def api_suggest_improvements():
     """实时建议"""
