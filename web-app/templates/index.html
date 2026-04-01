@@ -44,7 +44,10 @@
 
             <div class="sidebar-footer">
                 <span id="historyCount">共 0 条</span>
-                <button class="btn-icon" id="clearHistory" title="清空历史">🗑️</button>
+                <div class="sidebar-footer-actions">
+                    <button class="btn btn-sm" id="startCompare" style="display: none;">📊 对比 (<span id="compareCount">0</span>)</button>
+                    <button class="btn-icon" id="clearHistory" title="清空历史">🗑️</button>
+                </div>
             </div>
         </aside>
 
@@ -568,6 +571,31 @@
             <div class="modal-footer">
                 <button class="btn btn-gray" onclick="closeModal('abModal')">关闭</button>
                 <button class="btn btn-primary" id="startAB">🔄 开始对比</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prompt 对比模态框 -->
+    <div class="modal" id="compareModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📊 Prompt 对比</h2>
+                <button class="btn-close" onclick="closeModal('compareModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="compare-controls">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="showDiff" checked>
+                        <span>高亮差异部分</span>
+                    </label>
+                </div>
+                <div class="compare-results" id="compareResults">
+                    <!-- 动态生成对比结果 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="clearCompareSelection()">清除选择</button>
+                <button class="btn btn-gray" onclick="closeModal('compareModal')">关闭</button>
             </div>
         </div>
     </div>

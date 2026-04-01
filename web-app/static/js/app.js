@@ -10,6 +10,7 @@ let isGenerating = false;
 let lastGeneratedChinese = '';  // 记录最后生成的中文，用于评分
 let selectedStyles = ['无'];  // 多风格选择列表
 let stylesData = [];  // 风格数据
+let compareSelection = [];  // 对比模式选中的历史记录 ID
 
 // ==================== Style Dropdown ====================
 function initStyleDropdown() {
@@ -385,7 +386,9 @@ function renderHistory(items) {
 
     items.forEach(item => {
         const div = document.createElement('div');
-        div.className = 'history-item';
+        const isSelected = compareSelection.includes(item.id);
+        div.className = 'history-item' + (isSelected ? ' selected-for-compare' : '');
+        div.dataset.id = item.id;
         // 构建标签 HTML
         const tagsHtml = (item.tags && item.tags.length > 0)
             ? `<div class="history-tags">
@@ -403,6 +406,12 @@ function renderHistory(items) {
 
         div.innerHTML = `
             <div class="history-item-header">
+                <div class="history-item-select">
+                    <input type="checkbox" class="compare-checkbox" data-id="${item.id}"
+                        ${isSelected ? 'checked' : ''}
+                        onchange="toggleCompareSelection('${item.id}')"
+                        title="选择对比">
+                </div>
                 <div class="history-item-zh">${escapeHtml(item.input_zh)}</div>
                 <div class="history-item-actions">
                     <button class="btn-icon" onclick="toggleFavorite('${item.id}')" title="收藏">
@@ -1189,6 +1198,170 @@ function finishEditShortcut() {
 // ==================== Helper Functions ====================
 // All helper functions are now in Utils module (utils.js)
 
+// ==================== Prompt Compare Mode ====================
+function toggleCompareSelection(id) {
+    const index = compareSelection.indexOf(id);
+    if (index > -1) {
+        compareSelection.splice(index, 1);
+    } else {
+        if (compareSelection.length >= 3) {
+            showStatus('最多选择 3 条进行对比', 'warning');
+            // 取消勾选
+            const checkbox = document.querySelector(`.compare-checkbox[data-id="${id}"]`);
+            if (checkbox) checkbox.checked = false;
+            return;
+        }
+        compareSelection.push(id);
+    }
+    updateCompareButton();
+    // 更新卡片样式
+    const item = document.querySelector(`.history-item[data-id="${id}"]`);
+    if (item) {
+        item.classList.toggle('selected-for-compare', compareSelection.includes(id));
+    }
+}
+
+function updateCompareButton() {
+    const btn = $('startCompare');
+    const countSpan = $('compareCount');
+    if (compareSelection.length >= 2) {
+        btn.style.display = 'inline-flex';
+        countSpan.textContent = compareSelection.length;
+    } else {
+        btn.style.display = 'none';
+    }
+}
+
+function clearCompareSelection() {
+    compareSelection = [];
+    document.querySelectorAll('.compare-checkbox').forEach(cb => cb.checked = false);
+    document.querySelectorAll('.history-item').forEach(item => {
+        item.classList.remove('selected-for-compare');
+    });
+    updateCompareButton();
+    closeModal('compareModal');
+}
+
+async function openCompareModal() {
+    if (compareSelection.length < 2) {
+        showStatus('请至少选择 2 条记录进行对比', 'error');
+        return;
+    }
+
+    // 获取历史数据
+    try {
+        const response = await fetch('/api/history');
+        const items = await response.json();
+        const selectedItems = items.filter(i => compareSelection.includes(i.id));
+
+        if (selectedItems.length < 2) {
+            showStatus('无法获取选中的记录', 'error');
+            return;
+        }
+
+        renderCompareResults(selectedItems);
+        openModal('compareModal');
+    } catch (err) {
+        showStatus('加载失败：' + err.message, 'error');
+    }
+}
+
+function renderCompareResults(items) {
+    const container = $('compareResults');
+    const showDiff = $('showDiff').checked;
+
+    // 如果启用 diff，计算差异
+    if (showDiff && items.length === 2) {
+        const diff1 = computeDiff(items[0].output_en, items[1].output_en, 'left');
+        const diff2 = computeDiff(items[1].output_en, items[0].output_en, 'right');
+
+        container.innerHTML = items.map((item, index) => `
+            <div class="compare-card">
+                <div class="compare-card-header">
+                    <span class="compare-card-num">#${index + 1}</span>
+                    <span class="compare-card-style">${escapeHtml(item.style || '无风格')}</span>
+                    <div class="compare-card-actions">
+                        <button class="btn btn-sm" onclick="copyToClipboard(\`${item.output_en.replace(/`/g, '\\`')}\`)">📋</button>
+                        <button class="btn btn-sm" onclick="useCompareResult('${item.id}')">使用</button>
+                    </div>
+                </div>
+                <div class="compare-card-input">
+                    <span class="compare-label">中文描述：</span>
+                    ${escapeHtml(item.input_zh)}
+                </div>
+                <div class="compare-card-output diff-highlight">
+                    <span class="compare-label">英文 Prompt：</span>
+                    ${index === 0 ? diff1 : diff2}
+                </div>
+                <div class="compare-card-meta">
+                    ${formatTime(item.timestamp)}
+                </div>
+            </div>
+        `).join('');
+    } else {
+        // 不显示 diff，或超过 2 条记录
+        container.innerHTML = items.map((item, index) => `
+            <div class="compare-card">
+                <div class="compare-card-header">
+                    <span class="compare-card-num">#${index + 1}</span>
+                    <span class="compare-card-style">${escapeHtml(item.style || '无风格')}</span>
+                    <div class="compare-card-actions">
+                        <button class="btn btn-sm" onclick="copyToClipboard(\`${item.output_en.replace(/`/g, '\\`')}\`)">📋</button>
+                        <button class="btn btn-sm" onclick="useCompareResult('${item.id}')">使用</button>
+                    </div>
+                </div>
+                <div class="compare-card-input">
+                    <span class="compare-label">中文描述：</span>
+                    ${escapeHtml(item.input_zh)}
+                </div>
+                <div class="compare-card-output">
+                    <span class="compare-label">英文 Prompt：</span>
+                    ${escapeHtml(item.output_en)}
+                </div>
+                <div class="compare-card-meta">
+                    ${formatTime(item.timestamp)}
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+// Diff 算法：对比两个文本，高亮差异部分
+function computeDiff(text1, text2, side) {
+    // 按单词分割（保留逗号分隔）
+    const words1 = text1.split(/,\s*/);
+    const words2 = text2.split(/,\s*/);
+
+    // 创建单词集合用于快速查找
+    const set2 = new Set(words2.map(w => w.toLowerCase().trim()));
+
+    // 高亮处理
+    const result = words1.map(word => {
+        const normalized = word.toLowerCase().trim();
+        if (!set2.has(normalized)) {
+            // 这个词在另一边不存在，高亮为差异
+            return `<span class="diff-${side}">${escapeHtml(word)}</span>`;
+        }
+        return escapeHtml(word);
+    });
+
+    return result.join(', ');
+}
+
+function useCompareResult(id) {
+    fetch('/api/history')
+        .then(r => r.json())
+        .then(items => {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                $('posInput').value = item.input_zh;
+                $('posOutput').value = item.output_en;
+                closeModal('compareModal');
+                showStatus('已应用选中的 Prompt', 'success');
+            }
+        });
+}
+
 // ==================== Sidebar Toggle ====================
 function initSidebar() {
     $('toggleSidebar').addEventListener('click', () => {
@@ -1209,6 +1382,20 @@ function initSidebar() {
     });
 
     $('clearHistory').addEventListener('click', clearHistory);
+
+    // 对比模式按钮
+    $('startCompare').addEventListener('click', openCompareModal);
+    $('showDiff').addEventListener('change', () => {
+        // 重新渲染对比结果
+        fetch('/api/history')
+            .then(r => r.json())
+            .then(items => {
+                const selectedItems = items.filter(i => compareSelection.includes(i.id));
+                if (selectedItems.length >= 2) {
+                    renderCompareResults(selectedItems);
+                }
+            });
+    });
 }
 
 // ==================== Initialize ====================
