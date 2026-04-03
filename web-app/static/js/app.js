@@ -1733,6 +1733,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Inpainting 修复助手
     $('openInpaint').addEventListener('click', openInpaintModal);
+    $('inpaintFromOutputBtn').addEventListener('click', openInpaintFromOutput);
 
     // 关闭建议区域
     $('closeSuggestions').addEventListener('click', () => {
@@ -1825,15 +1826,18 @@ async function detectLanguageRealtime(text) {
 function showOptimizationButtons() {
     const enhanceBtn = $('enhancePosBtn');
     const smartNegBtn = $('smartNegBtn');
+    const inpaintBtn = $('inpaintFromOutputBtn');
 
     // 显示按钮并添加动画
     enhanceBtn.style.display = 'inline-flex';
     smartNegBtn.style.display = 'inline-flex';
+    inpaintBtn.style.display = 'inline-flex';
 
     // 使用 requestAnimationFrame 确保动画生效
     requestAnimationFrame(() => {
         enhanceBtn.classList.add('visible');
         smartNegBtn.classList.add('visible');
+        inpaintBtn.classList.add('visible');
     });
 }
 
@@ -2475,4 +2479,51 @@ async function generateInpaintPrompt() {
         btn.disabled = false;
         btn.textContent = '✨ 生成修复 Prompt';
     }
+}
+
+// 从当前输出框打开修复助手
+function openInpaintFromOutput() {
+    const posPrompt = $('posOutput').value.trim();
+    const negPrompt = $('negOutput').value.trim();
+
+    if (!posPrompt) {
+        showStatus('请先生成 Prompt', 'error');
+        return;
+    }
+
+    $('inpaintOriginalPrompt').value = posPrompt;
+    $('inpaintOriginalNegative').value = negPrompt;
+    $('inpaintStyle').value = currentStyle || '';
+    $('inpaintProblemDesc').value = '';
+    $('inpaintResults').style.display = 'none';
+    selectedProblemType = '';
+    updateProblemTypeButtons();
+    openModal('inpaintModal');
+}
+
+// 一键复制全部修复 Prompt
+function copyInpaintAll() {
+    const positive = $('inpaintPositiveOutput').value;
+    const negative = $('inpaintNegativeOutput').value;
+
+    const fullText = `Positive:\n${positive}\n\nNegative:\n${negative}`;
+
+    copyToClipboard(fullText);
+    showStatus('已复制全部修复 Prompt', 'success');
+}
+
+// 应用修复 Prompt 到主界面
+function applyInpaintToMain() {
+    const positive = $('inpaintPositiveOutput').value;
+    const negative = $('inpaintNegativeOutput').value;
+
+    if (positive) {
+        $('posOutput').value = positive;
+    }
+    if (negative) {
+        $('negOutput').value = negative;
+    }
+
+    closeModal('inpaintModal');
+    showStatus('已应用到主界面，可直接复制使用', 'success');
 }

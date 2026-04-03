@@ -167,6 +167,7 @@
                     <textarea id="posOutput"></textarea>
                     <div class="output-actions">
                         <button class="btn btn-sm" id="enhancePosBtn" title="智能增强 Prompt" style="display: none;">✨ 增强</button>
+                        <button class="btn btn-sm" id="inpaintFromOutputBtn" title="打开修复助手" style="display: none;">🔧 修复助手</button>
                     </div>
                 </div>
 
@@ -774,6 +775,10 @@
                             <div class="output-actions">
                                 <button class="btn btn-sm" onclick="copyToClipboard($('inpaintNegativeOutput').value)">📋 复制</button>
                             </div>
+                        </div>
+                        <div class="inpaint-result-actions">
+                            <button class="btn btn-primary" onclick="copyInpaintAll()">📋 复制全部</button>
+                            <button class="btn btn-secondary" onclick="applyInpaintToMain()">🔄 应用到主界面</button>
                         </div>
                         <div class="inpaint-tips" id="inpaintTips">
                             <!-- 使用建议 -->
