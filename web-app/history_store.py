@@ -19,6 +19,7 @@ class HistoryItem:
     output_en: str
     negative: str = ""  # Negative Prompt
     style: str = "无"
+    name: str = ""  # 用户自定义名称
     timestamp: str = ""
     is_favorite: bool = False
     tags: List[str] = None  # 标签列表
@@ -28,7 +29,7 @@ class HistoryItem:
             self.tags = []
 
     @classmethod
-    def create(cls, input_zh: str, output_en: str, negative: str = "", style: str = "无") -> "HistoryItem":
+    def create(cls, input_zh: str, output_en: str, negative: str = "", style: str = "无", name: str = "") -> "HistoryItem":
         """创建新的历史记录"""
         import uuid
         return cls(
@@ -37,6 +38,7 @@ class HistoryItem:
             output_en=output_en,
             negative=negative or "",
             style=style,
+            name=name or "",
             timestamp=datetime.now().isoformat(),
             is_favorite=False,
             tags=[]
@@ -261,6 +263,29 @@ class HistoryStore:
                 if tag in item.tags:
                     item.tags.remove(tag)
                     self.save()
+                return item
+        return None
+
+    def rename(self, item_id: str, name: str) -> Optional[HistoryItem]:
+        """
+        重命名历史记录
+
+        Args:
+            item_id: 历史记录 ID
+            name: 新名称
+
+        Returns:
+            更新后的历史记录项，如果未找到则返回 None
+        """
+        if not name or not name.strip():
+            name = ""
+        else:
+            name = name.strip()[:100]  # 限制名称长度
+
+        for item in self.history:
+            if item.id == item_id:
+                item.name = name
+                self.save()
                 return item
         return None
 

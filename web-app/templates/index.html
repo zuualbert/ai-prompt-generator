@@ -374,6 +374,26 @@
         </div>
     </div>
 
+    <!-- 重命名模态框 -->
+    <div class="modal" id="renameModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2>✏️ 重命名</h2>
+                <button class="btn-close" onclick="closeRenameModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <input type="text" id="renameInput" class="form-input" placeholder="输入名称（留空则清除）" maxlength="100">
+                    <small class="form-hint">按 Enter 保存</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-gray" onclick="closeRenameModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveRename()">保存</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 模板库模态框 -->
     <div class="modal" id="templatesModal">
         <div class="modal-content modal-large">

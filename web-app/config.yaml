@@ -35,13 +35,3 @@ prompt:
   # 默认风格（可以留空，让用户自己选）
   default_style: ""
 
-# Stable Diffusion WebUI 配置
-sd_webui:
-  # 是否启用 SD WebUI 集成
-  enabled: true
-
-  # SD WebUI API 地址
-  url: "http://127.0.0.1:7860"
-
-  # 请求超时时间（秒）
-  timeout: 60

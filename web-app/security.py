@@ -12,8 +12,8 @@ from flask import request, jsonify
 
 # ==================== 配置常量 ====================
 
-# 最大请求大小（1MB）
-MAX_CONTENT_LENGTH = 1 * 1024 * 1024
+# 最大请求大小（10MB，支持图片上传）
+MAX_CONTENT_LENGTH = 10 * 1024 * 1024
 
 # 最大字段长度
 MAX_FIELD_LENGTH = {

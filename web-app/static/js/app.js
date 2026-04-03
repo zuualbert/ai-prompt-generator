@@ -413,8 +413,14 @@ function renderHistory(items) {
                         onchange="toggleCompareSelection('${item.id}')"
                         title="选择对比">
                 </div>
-                <div class="history-item-zh">${escapeHtml(item.input_zh)}</div>
+                <div class="history-item-title-row">
+                    ${item.name ? `<span class="history-item-name">${escapeHtml(item.name)}</span>` : ''}
+                    <span class="history-item-zh ${item.name ? 'has-name' : ''}">${escapeHtml(item.input_zh)}</span>
+                </div>
                 <div class="history-item-actions">
+                    <button class="btn-icon" onclick="showRenameModal('${item.id}', '${escapeHtml(item.name || '')}')" title="重命名">
+                        ✏️
+                    </button>
                     <button class="btn-icon" onclick="toggleFavorite('${item.id}')" title="收藏">
                         ${item.is_favorite ? '⭐' : '☆'}
                     </button>
@@ -470,6 +476,50 @@ async function deleteHistory(id) {
     } catch (err) {
         console.error('Failed to delete history:', err);
     }
+}
+
+// ==================== Rename History ====================
+let currentRenameId = null;
+
+function showRenameModal(id, currentName) {
+    currentRenameId = id;
+    $('renameInput').value = currentName || '';
+    $('renameModal').classList.add('show');
+    $('renameInput').focus();
+    $('renameInput').select();
+}
+
+function closeRenameModal() {
+    $('renameModal').classList.remove('show');
+    currentRenameId = null;
+}
+
+async function saveRename() {
+    if (!currentRenameId) return;
+
+    const name = $('renameInput').value.trim();
+
+    try {
+        const response = await fetch(`/api/history/${currentRenameId}/rename`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            loadHistory();
+            showStatus(name ? '已重命名' : '已清除名称', 'success');
+        } else {
+            showStatus('重命名失败：' + data.error, 'error');
+        }
+    } catch (err) {
+        console.error('Failed to rename:', err);
+        showStatus('重命名失败', 'error');
+    }
+
+    closeRenameModal();
 }
 
 async function clearHistory() {
@@ -1749,6 +1799,13 @@ document.addEventListener('DOMContentLoaded', () => {
     $('addTagInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             addTag();
+        }
+    });
+
+    // 重命名输入框 Enter 键
+    $('renameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            saveRename();
         }
     });
 

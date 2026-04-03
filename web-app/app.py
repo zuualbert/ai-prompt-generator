@@ -497,6 +497,39 @@ def api_search_by_tags():
     })
 
 
+@app.route('/api/history/<item_id>/rename', methods=['POST'])
+def api_rename_history(item_id):
+    """重命名历史记录"""
+    # 验证 ID 格式
+    is_valid, error = validate_id(item_id)
+    if not is_valid:
+        return jsonify({'error': error}), 400
+
+    data = request.json
+    if not data:
+        return jsonify({'error': '缺少请求数据'}), 400
+
+    name = data.get('name', '')
+
+    # XSS 检测
+    if name:
+        has_xss, desc = detect_xss(name)
+        if has_xss:
+            return jsonify({'error': f'名称包含不安全内容：{desc}'}), 400
+
+    # 长度限制
+    if len(name) > 100:
+        return jsonify({'error': '名称长度不能超过 100 字符'}), 400
+
+    try:
+        item = history_store.rename(item_id, name)
+        if item:
+            return jsonify({'success': True, 'name': item.name})
+        return jsonify({'error': '历史记录不存在'}), 404
+    except RuntimeError as e:
+        return jsonify({'error': str(e)}), 503
+
+
 @app.route('/api/detect-language', methods=['POST'])
 def api_detect_language():
     """检测输入文本的语言"""
