@@ -33,3 +33,7 @@ dist/
 build/
 *.egg-info/
 .gstack/
+
+# Config (contains API keys)
+web-app/config.yaml
+config.yaml
