@@ -17,8 +17,9 @@ class HistoryItem:
     id: str
     input_zh: str
     output_en: str
-    style: str
-    timestamp: str
+    negative: str = ""  # Negative Prompt
+    style: str = "无"
+    timestamp: str = ""
     is_favorite: bool = False
     tags: List[str] = None  # 标签列表
 
@@ -27,13 +28,14 @@ class HistoryItem:
             self.tags = []
 
     @classmethod
-    def create(cls, input_zh: str, output_en: str, style: str = "无") -> "HistoryItem":
+    def create(cls, input_zh: str, output_en: str, negative: str = "", style: str = "无") -> "HistoryItem":
         """创建新的历史记录"""
         import uuid
         return cls(
             id=str(uuid.uuid4()),
             input_zh=input_zh,
             output_en=output_en,
+            negative=negative or "",
             style=style,
             timestamp=datetime.now().isoformat(),
             is_favorite=False,
@@ -92,19 +94,20 @@ class HistoryStore:
         except OSError as e:
             raise RuntimeError(f'保存失败：{str(e)}')
 
-    def add(self, input_zh: str, output_en: str, style: str = "无") -> HistoryItem:
+    def add(self, input_zh: str, output_en: str, negative: str = "", style: str = "无") -> HistoryItem:
         """
         添加新的历史记录
 
         Args:
             input_zh: 中文输入
-            output_en: 英文输出
+            output_en: 英文输出 (Positive Prompt)
+            negative: Negative Prompt
             style: 使用的风格
 
         Returns:
             新创建的历史记录项
         """
-        item = HistoryItem.create(input_zh, output_en, style)
+        item = HistoryItem.create(input_zh, output_en, negative, style)
         self.history.insert(0, item)  # 新记录在前
         self.save()
         return item

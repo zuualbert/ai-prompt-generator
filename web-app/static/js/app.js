@@ -424,10 +424,14 @@ function renderHistory(items) {
                 </div>
             </div>
             <div class="history-item-en">${escapeHtml(item.output_en)}</div>
+            ${item.negative ? `<div class="history-item-neg">❌ ${escapeHtml(item.negative)}</div>` : ''}
             ${tagsHtml}
             <div class="history-item-meta">
                 <span class="history-time">${formatTime(item.timestamp)}</span>
-                <button class="btn-reuse" onclick="reuseHistory('${item.id}')">重用</button>
+                <div class="history-actions-row">
+                    <button class="btn-reuse" onclick="reuseHistory('${item.id}')">重用</button>
+                    <button class="btn-inpaint" onclick="openInpaintFromHistory('${item.id}')" title="打开修复助手">🔧 修复</button>
+                </div>
             </div>
         `;
         container.appendChild(div);
@@ -442,6 +446,7 @@ function reuseHistory(id) {
             if (item) {
                 $('posInput').value = item.input_zh;
                 $('posOutput').value = item.output_en;
+                $('negOutput').value = item.negative || '';
                 showStatus('已加载历史记录', 'success');
             }
         });
@@ -1695,7 +1700,6 @@ document.addEventListener('DOMContentLoaded', () => {
     $('abCompareBtn').addEventListener('click', openABModal);
     $('startAB').addEventListener('click', startABCompare);
     $('openBatch').addEventListener('click', openBatch);
-    $('openInpaint').addEventListener('click', openInpaintModal);
     $('openSettings').addEventListener('click', openSettings);
     $('openTemplates').addEventListener('click', () => TemplatesModule.openTemplatesModal());
     $('openWordbank').addEventListener('click', () => WordBankModule.openWordbankModal());
@@ -1726,6 +1730,9 @@ document.addEventListener('DOMContentLoaded', () => {
     $('exportBtn').addEventListener('click', openExportModal);
     $('exportJSON').addEventListener('click', exportAsJSON);
     $('exportTXT').addEventListener('click', exportAsTXT);
+
+    // Inpainting 修复助手
+    $('openInpaint').addEventListener('click', openInpaintModal);
 
     // 关闭建议区域
     $('closeSuggestions').addEventListener('click', () => {
@@ -2359,4 +2366,113 @@ function downloadBlob(blob, filename) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+
+// ==================== Inpainting 修复助手 ====================
+
+let selectedProblemType = '';
+
+function openInpaintModal() {
+    // 清空表单
+    $('inpaintOriginalPrompt').value = '';
+    $('inpaintOriginalNegative').value = '';
+    $('inpaintStyle').value = currentStyle || '';
+    $('inpaintProblemDesc').value = '';
+    $('inpaintResults').style.display = 'none';
+    selectedProblemType = '';
+    updateProblemTypeButtons();
+    openModal('inpaintModal');
+}
+
+function openInpaintFromHistory(id) {
+    // 从历史记录加载
+    fetch('/api/history')
+        .then(r => r.json())
+        .then(items => {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                $('inpaintOriginalPrompt').value = item.output_en || '';
+                $('inpaintOriginalNegative').value = item.negative || '';
+                $('inpaintStyle').value = item.style || '';
+                $('inpaintProblemDesc').value = '';
+                $('inpaintResults').style.display = 'none';
+                selectedProblemType = '';
+                updateProblemTypeButtons();
+                openModal('inpaintModal');
+            }
+        });
+}
+
+function selectProblemType(type) {
+    selectedProblemType = type;
+    updateProblemTypeButtons();
+}
+
+function updateProblemTypeButtons() {
+    document.querySelectorAll('.problem-type-btn').forEach(btn => {
+        if (btn.dataset.type === selectedProblemType) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+}
+
+async function generateInpaintPrompt() {
+    const originalPrompt = $('inpaintOriginalPrompt').value.trim();
+    const problemDescription = $('inpaintProblemDesc').value.trim();
+    const style = $('inpaintStyle').value.trim() || '无';
+
+    if (!originalPrompt) {
+        showStatus('请输入原 Prompt', 'error');
+        return;
+    }
+
+    if (!selectedProblemType) {
+        showStatus('请选择问题类型', 'error');
+        return;
+    }
+
+    const btn = $('generateInpaintBtn');
+    btn.disabled = true;
+    btn.textContent = '生成中...';
+
+    try {
+        const response = await fetch('/api/inpaint', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                original_prompt: originalPrompt,
+                problem_type: selectedProblemType,
+                problem_description: problemDescription,
+                style: style
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            $('inpaintPositiveOutput').value = data.positive;
+            $('inpaintNegativeOutput').value = data.negative;
+            $('inpaintTips').innerHTML = `
+                <div class="inpaint-tip-item">
+                    <strong>💡 使用建议：</strong>${data.tips}
+                </div>
+                <div class="inpaint-tip-item">
+                    <strong>🎨 推荐重绘强度：</strong>${data.denoising_strength}
+                    <span class="form-hint">（数值越高变化越大，0.4-0.6 通常效果较好）</span>
+                </div>
+            `;
+            $('inpaintResults').style.display = 'block';
+            showStatus('修复 Prompt 生成成功', 'success');
+        } else {
+            showStatus('生成失败：' + data.error, 'error');
+        }
+    } catch (err) {
+        showStatus('生成失败，请稍后重试', 'error');
+        console.error('Inpaint generation error:', err);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ 生成修复 Prompt';
+    }
 }

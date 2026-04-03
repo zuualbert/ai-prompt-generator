@@ -28,8 +28,6 @@ from security import (
     require_json,
 )
 from logging_config import logger, log_error, log_info, log_warning
-from sd_webui_client import get_sd_client
-from inpaint_generator import generate_inpaint_prompt, get_problem_type_options, detect_problem_type
 
 app = Flask(__name__)
 
@@ -247,7 +245,7 @@ def api_generate():
             style_display = style
 
         # 保存到历史
-        history_store.add(pos_text, pos_english, style_display)
+        history_store.add(pos_text, pos_english, neg_english, style_display)
 
         return jsonify({
             'success': True,
@@ -768,7 +766,7 @@ def api_batch_generate():
         # 保存到历史（只保存成功的）
         for r in results:
             if r['success']:
-                history_store.add(r['input'], r['output'], style)
+                history_store.add(r['input'], r['output'], "", style)  # 批量生成暂不保存 negative
 
         return jsonify({'success': True, 'results': results})
 
@@ -811,7 +809,7 @@ def api_batch_generate_stream():
                     success_count += 1
 
                     # 保存到历史
-                    history_store.add(line, result, style)
+                    history_store.add(line, result, "", style)  # 批量生成暂不保存 negative
 
                     # 发送进度事件
                     progress_data = {
@@ -1212,7 +1210,7 @@ def api_dual_generate():
         result = gen.generate_dual_version(pos_text, style)
 
         # 保存到历史（保存简洁版）
-        history_store.add(pos_text, result['version_a'], style)
+        history_store.add(pos_text, result['version_a'], "", style)  # 双版本生成暂不保存 negative
 
         return jsonify({
             'success': True,
@@ -1269,7 +1267,7 @@ def api_generate_variants():
         # 保存到历史（保存第一个变体）
         if result.get('variants'):
             first_variant = result['variants'][0].get('prompt', '')
-            history_store.add(pos_text, first_variant, style)
+            history_store.add(pos_text, first_variant, "", style)  # 变体生成暂不保存 negative
 
         return jsonify({
             'success': True,
@@ -1322,6 +1320,55 @@ def api_suggest_improvements():
 
     except Exception as e:
         return jsonify({'error': '建议生成失败：' + str(e)}), 500
+
+
+@app.route('/api/inpaint', methods=['POST'])
+def api_inpaint():
+    """生成 Inpainting 修复 Prompt"""
+    try:
+        data = request.json
+
+        # 验证必填字段
+        is_valid, error = validate_json_schema(
+            data,
+            {'original_prompt': str, 'problem_type': str}
+        )
+        if not is_valid:
+            return jsonify({'error': error}), 400
+
+        original_prompt = data.get('original_prompt', '').strip()
+        problem_type = data.get('problem_type', '').strip()
+        problem_description = data.get('problem_description', '').strip()
+        style = data.get('style', '无')
+
+        # XSS 检测
+        for field_name, field_value in [('original_prompt', original_prompt),
+                                         ('problem_type', problem_type),
+                                         ('problem_description', problem_description)]:
+            has_xss, desc = detect_xss(field_value)
+            if has_xss:
+                return jsonify({'error': f'{field_name} 包含不安全内容：{desc}'}), 400
+
+        # 长度限制
+        if len(original_prompt) > 2000:
+            return jsonify({'error': 'Original Prompt 长度不能超过 2000 字符'}), 400
+        if len(problem_description) > 500:
+            return jsonify({'error': '问题描述长度不能超过 500 字符'}), 400
+
+        gen = get_generator()
+        result = gen.generate_inpaint_prompt(original_prompt, problem_type, problem_description, style)
+
+        return jsonify({
+            'success': True,
+            'positive': result['positive'],
+            'negative': result['negative'],
+            'tips': result['tips'],
+            'denoising_strength': result['denoising_strength']
+        })
+
+    except Exception as e:
+        log_error(f'Inpaint prompt generation failed: {str(e)}', exception=e)
+        return jsonify({'error': '修复 Prompt 生成失败：' + str(e)}), 500
 
 
 @app.route('/api/style-preview/<style_name>', methods=['GET'])
@@ -1483,108 +1530,6 @@ def api_style_suggestion():
     except Exception as e:
         log_error(f'Unexpected error in style-suggestion: {str(e)}', exception=e)
         return jsonify({'error': '风格建议失败：' + str(e)}), 500
-
-
-# ==================== Inpaint 图片优化 API ====================
-
-@app.route('/api/sd/status', methods=['GET'])
-def api_sd_status():
-    """检查 SD WebUI 连接状态"""
-    try:
-        client = get_sd_client(CONFIG_PATH)
-        connected, models = client.check_connection()
-        current_model = client.get_current_model() if connected else None
-
-        return jsonify({
-            'connected': connected,
-            'models': models,
-            'current_model': current_model
-        })
-    except Exception as e:
-        log_error(f'Error checking SD status: {str(e)}', exception=e)
-        return jsonify({'connected': False, 'error': str(e)})
-
-
-@app.route('/api/inpaint', methods=['POST'])
-def api_inpaint():
-    """执行图片 Inpainting 修复"""
-    try:
-        data = request.json
-
-        # 获取参数
-        image_base64 = data.get('image', '')
-        mask_base64 = data.get('mask', '')
-        problem_type = data.get('problem_type', 'artifact')
-        subtype = data.get('subtype', 'general')
-        description = data.get('description', '')
-        style = data.get('style', '')
-
-        # 参数验证
-        if not image_base64:
-            return jsonify({'error': '请上传图片'}), 400
-        if not mask_base64:
-            return jsonify({'error': '请标注修复区域'}), 400
-
-        # 移除 base64 前缀（如果有）
-        if ',' in image_base64:
-            image_base64 = image_base64.split(',')[1]
-        if ',' in mask_base64:
-            mask_base64 = mask_base64.split(',')[1]
-
-        # 获取修复 prompt
-        positive_prompt, negative_prompt = generate_inpaint_prompt(
-            problem_type=problem_type,
-            subtype=subtype,
-            description=description,
-            style=style
-        )
-
-        log_info('Inpaint request', problem_type=problem_type, subtype=subtype)
-
-        # 调用 SD WebUI
-        client = get_sd_client(CONFIG_PATH)
-
-        # 检查连接
-        connected, _ = client.check_connection()
-        if not connected:
-            return jsonify({'error': 'SD WebUI 未连接，请确认服务已启动'}), 503
-
-        # 执行 inpainting
-        success, message, result_base64 = client.inpaint(
-            image_base64=image_base64,
-            mask_base64=mask_base64,
-            prompt=positive_prompt,
-            negative_prompt=negative_prompt,
-            steps=25,
-            denoising_strength=0.75
-        )
-
-        if not success:
-            return jsonify({'error': message}), 500
-
-        return jsonify({
-            'success': True,
-            'image': result_base64,
-            'prompt': positive_prompt,
-            'negative_prompt': negative_prompt
-        })
-
-    except Exception as e:
-        log_error(f'Unexpected error in inpaint: {str(e)}', exception=e)
-        return jsonify({'error': '修复失败：' + str(e)}), 500
-
-
-@app.route('/api/inpaint/options', methods=['GET'])
-def api_inpaint_options():
-    """获取 Inpaint 选项（问题类型等）"""
-    try:
-        options = get_problem_type_options()
-        return jsonify({
-            'success': True,
-            'problem_types': options
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 
 if __name__ == '__main__':

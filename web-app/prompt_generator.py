@@ -974,6 +974,145 @@ Positive Prompt：{positive_prompt}
                 "keywords": {}
             }
 
+    # ==================== Inpainting 修复助手 ====================
+
+    # 预设问题类型
+    INPAINT_PROBLEM_TYPES = {
+        "手部问题": {
+            "keywords": ["hand", "finger", "arm", "palm", "fist", "gesture"],
+            "positive_hint": "detailed hands, correct anatomy, natural pose",
+            "negative_hint": "bad hands, extra fingers, missing fingers, malformed hands, deformed fingers"
+        },
+        "面部问题": {
+            "keywords": ["face", "eye", "nose", "mouth", "ear", "expression", "profile"],
+            "positive_hint": "beautiful detailed face, symmetrical features, correct proportions",
+            "negative_hint": "deformed face, asymmetrical, crossed eyes, bad proportions, disfigured"
+        },
+        "背景问题": {
+            "keywords": ["background", "environment", "scenery", "surroundings"],
+            "positive_hint": "clean background, detailed environment, cohesive atmosphere",
+            "negative_hint": "cluttered background, unwanted objects, inconsistent style"
+        },
+        "肢体问题": {
+            "keywords": ["body", "leg", "foot", "torso", "pose", "anatomy"],
+            "positive_hint": "correct anatomy, natural pose, proper proportions",
+            "negative_hint": "extra limbs, missing limbs, bad anatomy, floating limbs"
+        },
+        "服装问题": {
+            "keywords": ["clothes", "dress", "shirt", "outfit", "costume", "fabric"],
+            "positive_hint": "detailed clothing, proper fit, realistic fabric",
+            "negative_hint": "clothing mesh, incorrect fit, torn fabric"
+        },
+        "头发问题": {
+            "keywords": ["hair", "hairstyle", "bangs", "strands"],
+            "positive_hint": "detailed hair, natural flow, proper volume",
+            "negative_hint": "bad hair, floating strands, unnatural volume"
+        },
+        "眼睛问题": {
+            "keywords": ["eye", "pupil", "iris", "eyelash", "gaze"],
+            "positive_hint": "beautiful detailed eyes, symmetrical, sparkling, correct position",
+            "negative_hint": "crossed eyes, asymmetrical eyes, misaligned gaze, dead eyes"
+        }
+    }
+
+    def generate_inpaint_prompt(self, original_prompt: str, problem_type: str,
+                                problem_description: str = "", style: str = "无") -> dict:
+        """
+        生成 Inpainting 修复 Prompt
+
+        Args:
+            original_prompt: 原 Prompt
+            problem_type: 问题类型（手部问题、面部问题等）
+            problem_description: 用户描述的具体问题
+            style: 原图风格
+
+        Returns:
+            {
+                "positive": "修复用 positive prompt",
+                "negative": "修复用 negative prompt",
+                "tips": "使用建议",
+                "denoising_strength": "推荐的重绘强度"
+            }
+        """
+        # 获取问题类型配置
+        problem_config = self.INPAINT_PROBLEM_TYPES.get(problem_type, {
+            "keywords": [],
+            "positive_hint": "high quality, detailed, correct",
+            "negative_hint": "low quality, bad, deformed"
+        })
+
+        # 构建系统提示
+        system_prompt = f"""你是一个 Stable Diffusion Inpainting 专家。用户需要修复生成图片中的问题。
+
+原始 Prompt: {original_prompt}
+风格: {style}
+问题类型: {problem_type}
+用户描述的问题: {problem_description or "未提供具体描述"}
+
+请生成适合 Inpainting 修复的 Prompt。要求：
+1. Positive prompt 应该描述修复区域应该是什么样子，而不是整张图
+2. 保持与原图风格一致
+3. 使用精确、具体的描述词
+4. 长度适中（30-60 个英文单词）
+5. 包含以下关键词有助于修复: {', '.join(problem_config['keywords'][:5])}
+
+请以 JSON 格式返回：
+{{
+    "positive": "修复用的 positive prompt",
+    "negative": "修复用的 negative prompt",
+    "tips": "使用建议（如遮罩范围、重绘强度等）",
+    "denoising_strength": 推荐的重绘强度(0.0-1.0之间的小数，通常0.4-0.7)
+}}"""
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"请为{problem_type}生成修复 Prompt"}
+        ]
+
+        try:
+            result = self._call_api(messages)
+
+            # 清理 Markdown 代码块
+            if result.startswith("```json"):
+                result = result[7:]
+            elif result.startswith("```"):
+                result = result[3:]
+            if result.endswith("```"):
+                result = result[:-3]
+            result = result.strip()
+
+            inpaint_data = json.loads(result)
+
+            # 确保必要字段存在
+            if "positive" not in inpaint_data:
+                inpaint_data["positive"] = problem_config["positive_hint"]
+            if "negative" not in inpaint_data:
+                inpaint_data["negative"] = problem_config["negative_hint"]
+            if "tips" not in inpaint_data:
+                inpaint_data["tips"] = f"建议遮罩问题区域，使用中等重绘强度"
+            if "denoising_strength" not in inpaint_data:
+                inpaint_data["denoising_strength"] = 0.5
+
+            return inpaint_data
+
+        except json.JSONDecodeError as e:
+            print(f"[generate_inpaint_prompt] JSON 解析错误: {e}")
+            # 返回基于问题类型的默认值
+            return {
+                "positive": f"{problem_config['positive_hint']}, matching the original style",
+                "negative": problem_config["negative_hint"],
+                "tips": f"遮罩{problem_type}区域，调整重绘强度直到满意",
+                "denoising_strength": 0.5
+            }
+        except Exception as e:
+            print(f"[generate_inpaint_prompt] 错误: {e}")
+            return {
+                "positive": "detailed, high quality, correct anatomy",
+                "negative": "low quality, bad anatomy, deformed",
+                "tips": "遮罩问题区域进行修复",
+                "denoising_strength": 0.5
+            }
+
 
 if __name__ == "__main__":
     # 测试代码
