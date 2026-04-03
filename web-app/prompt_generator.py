@@ -6,6 +6,7 @@ Prompt Generator - 核心逻辑
 支持多语言输入（中文、日文、英文）
 """
 
+import json
 import requests
 import yaml
 from typing import Optional, Tuple
