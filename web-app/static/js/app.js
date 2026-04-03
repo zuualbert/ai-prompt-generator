@@ -390,58 +390,77 @@ function renderHistory(items) {
         const isSelected = compareSelection.includes(item.id);
         div.className = 'history-item' + (isSelected ? ' selected-for-compare' : '');
         div.dataset.id = item.id;
-        // 构建标签 HTML
-        const tagsHtml = (item.tags && item.tags.length > 0)
-            ? `<div class="history-tags">
-                ${item.tags.map(tag => `
-                    <span class="tag-badge" data-tag="${escapeHtml(tag)}">
-                        ${escapeHtml(tag)}
-                        <button class="tag-remove" onclick="removeTag('${item.id}', '${escapeHtml(tag)}')" title="移除标签">×</button>
-                    </span>
-                `).join('')}
-                <button class="tag-add-btn" onclick="showAddTagModal('${item.id}')" title="添加标签">+</button>
-            </div>`
-            : `<div class="history-tags">
-                <button class="tag-add-btn" onclick="showAddTagModal('${item.id}')" title="添加标签">+ 添加标签</button>
-            </div>`;
+
+        // 显示名称：优先用户命名，否则显示中文描述（截断）
+        const displayName = item.name || truncateText(item.input_zh, 30);
+        const timeStr = formatTime(item.timestamp);
 
         div.innerHTML = `
-            <div class="history-item-header">
-                <div class="history-item-select">
-                    <input type="checkbox" class="compare-checkbox" data-id="${item.id}"
-                        ${isSelected ? 'checked' : ''}
-                        onchange="toggleCompareSelection('${item.id}')"
-                        title="选择对比">
+            <div class="history-item-compact" onclick="toggleHistoryExpand('${item.id}')">
+                <div class="history-item-main">
+                    <span class="history-item-star">${item.is_favorite ? '⭐' : ''}</span>
+                    <span class="history-item-title">${escapeHtml(displayName)}</span>
+                    <span class="history-item-time">${timeStr}</span>
                 </div>
-                <div class="history-item-title-row">
-                    ${item.name ? `<span class="history-item-name">${escapeHtml(item.name)}</span>` : ''}
-                    <span class="history-item-zh ${item.name ? 'has-name' : ''}">${escapeHtml(item.input_zh)}</span>
-                </div>
-                <div class="history-item-actions">
-                    <button class="btn-icon" onclick="showRenameModal('${item.id}', '${escapeHtml(item.name || '')}')" title="重命名">
-                        ✏️
-                    </button>
-                    <button class="btn-icon" onclick="toggleFavorite('${item.id}')" title="收藏">
-                        ${item.is_favorite ? '⭐' : '☆'}
-                    </button>
-                    <button class="btn-icon" onclick="deleteHistory('${item.id}')" title="删除">
-                        🗑️
-                    </button>
+                <div class="history-item-quick-actions">
+                    <button class="btn-quick" onclick="event.stopPropagation(); reuseHistory('${item.id}')" title="重用">📋</button>
+                    <button class="btn-quick btn-delete" onclick="event.stopPropagation(); deleteHistory('${item.id}')" title="删除">×</button>
                 </div>
             </div>
-            <div class="history-item-en">${escapeHtml(item.output_en)}</div>
-            ${item.negative ? `<div class="history-item-neg">❌ ${escapeHtml(item.negative)}</div>` : ''}
-            ${tagsHtml}
-            <div class="history-item-meta">
-                <span class="history-time">${formatTime(item.timestamp)}</span>
-                <div class="history-actions-row">
-                    <button class="btn-reuse" onclick="reuseHistory('${item.id}')">重用</button>
-                    <button class="btn-inpaint" onclick="openInpaintFromHistory('${item.id}')" title="打开修复助手">🔧 修复</button>
+            <div class="history-item-expand" id="expand-${item.id}">
+                <div class="history-detail-section">
+                    <div class="history-detail-label">📝 中文描述</div>
+                    <div class="history-detail-content">${escapeHtml(item.input_zh)}</div>
                 </div>
+                <div class="history-detail-section">
+                    <div class="history-detail-label">✅ Positive Prompt</div>
+                    <div class="history-detail-content prompt-text">${escapeHtml(item.output_en)}</div>
+                    <button class="btn-copy-small" onclick="copyToClipboard(\`${escapeHtml(item.output_en.replace(/`/g, '\\`'))}\`)" title="复制">📋</button>
+                </div>
+                ${item.negative ? `
+                <div class="history-detail-section">
+                    <div class="history-detail-label">❌ Negative Prompt</div>
+                    <div class="history-detail-content prompt-text">${escapeHtml(item.negative)}</div>
+                    <button class="btn-copy-small" onclick="copyToClipboard(\`${escapeHtml(item.negative.replace(/`/g, '\\`'))}\`)" title="复制">📋</button>
+                </div>
+                ` : ''}
+                <div class="history-detail-actions">
+                    <button class="btn btn-sm" onclick="reuseHistory('${item.id}')">📋 重用</button>
+                    <button class="btn btn-sm" onclick="openInpaintFromHistory('${item.id}')">🔧 修复</button>
+                    <button class="btn btn-sm" onclick="showRenameModal('${item.id}', '${escapeHtml(item.name || '')}')">✏️ 重命名</button>
+                    <button class="btn btn-sm" onclick="toggleFavorite('${item.id}')">${item.is_favorite ? '☆ 取消收藏' : '⭐ 收藏'}</button>
+                </div>
+                ${(item.tags && item.tags.length > 0) ? `
+                <div class="history-tags">
+                    ${item.tags.map(tag => `
+                        <span class="tag-badge">
+                            ${escapeHtml(tag)}
+                            <button class="tag-remove" onclick="removeTag('${item.id}', '${escapeHtml(tag)}')">×</button>
+                        </span>
+                    `).join('')}
+                    <button class="tag-add-btn" onclick="showAddTagModal('${item.id}')">+</button>
+                </div>
+                ` : `
+                <div class="history-tags">
+                    <button class="tag-add-btn" onclick="showAddTagModal('${item.id}')">+ 添加标签</button>
+                </div>
+                `}
             </div>
         `;
         container.appendChild(div);
     });
+}
+
+function truncateText(text, maxLen) {
+    if (!text) return '';
+    return text.length > maxLen ? text.substring(0, maxLen) + '...' : text;
+}
+
+function toggleHistoryExpand(id) {
+    const expandEl = $(`expand-${id}`);
+    if (expandEl) {
+        expandEl.classList.toggle('show');
+    }
 }
 
 function reuseHistory(id) {
