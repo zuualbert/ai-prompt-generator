@@ -2577,7 +2577,9 @@ function openInpaintFromOutput() {
     $('inpaintStyle').value = currentStyle || '';
     $('inpaintProblemDesc').value = '';
     $('inpaintResults').style.display = 'none';
+    $('problemSubtypeContainer').style.display = 'none';
     selectedProblemType = '';
+    selectedProblemSubtype = '';
     updateProblemTypeButtons();
     openModal('inpaintModal');
 }
