@@ -2383,7 +2383,9 @@ function openInpaintModal() {
     $('inpaintStyle').value = currentStyle || '';
     $('inpaintProblemDesc').value = '';
     $('inpaintResults').style.display = 'none';
+    $('problemSubtypeContainer').style.display = 'none';
     selectedProblemType = '';
+    selectedProblemSubtype = '';
     updateProblemTypeButtons();
     openModal('inpaintModal');
 }
@@ -2400,16 +2402,94 @@ function openInpaintFromHistory(id) {
                 $('inpaintStyle').value = item.style || '';
                 $('inpaintProblemDesc').value = '';
                 $('inpaintResults').style.display = 'none';
+                $('problemSubtypeContainer').style.display = 'none';
                 selectedProblemType = '';
+                selectedProblemSubtype = '';
                 updateProblemTypeButtons();
                 openModal('inpaintModal');
             }
         });
 }
 
+// 问题细分选项
+const PROBLEM_SUBTYPES = {
+    '手部问题': [
+        { id: 'extra_fingers', label: '多手指/多余手指', desc: '手指数量多于5根' },
+        { id: 'missing_fingers', label: '手指缺失', desc: '手指数量少于5根' },
+        { id: 'twisted_hand', label: '手部扭曲', desc: '手部姿势不自然' },
+        { id: 'bad_gesture', label: '手势错误', desc: '手势与预期不符' }
+    ],
+    '面部问题': [
+        { id: 'asymmetrical_face', label: '面部不对称', desc: '左右脸不协调' },
+        { id: 'deformed_face', label: '面部崩坏', desc: '五官变形' },
+        { id: 'bad_expression', label: '表情僵硬', desc: '表情不自然' }
+    ],
+    '眼睛问题': [
+        { id: 'crossed_eyes', label: '斗鸡眼/斜视', desc: '眼睛朝向不一致' },
+        { id: 'asymmetrical_eyes', label: '眼睛大小不一', desc: '左右眼不对称' },
+        { id: 'dead_eyes', label: '眼神空洞', desc: '眼睛缺乏神采' }
+    ],
+    '肢体问题': [
+        { id: 'extra_limbs', label: '多余肢体', desc: '多出手臂或腿' },
+        { id: 'missing_limbs', label: '肢体缺失', desc: '缺少手臂或腿' },
+        { id: 'bad_pose', label: '姿势错误', desc: '人体姿势不自然' }
+    ],
+    '头发问题': [
+        { id: 'floating_hair', label: '悬浮头发', desc: '头发与头部分离' },
+        { id: 'bad_hairline', label: '发际线错误', desc: '发际线位置不对' },
+        { id: 'unnatural_hair', label: '头发不自然', desc: '头发流向异常' }
+    ],
+    '服装问题': [
+        { id: 'clothing_mesh', label: '服装穿模', desc: '衣服与身体融合' },
+        { id: 'wrong_color', label: '颜色错误', desc: '服装颜色与描述不符' },
+        { id: 'missing_clothes', label: '服装缺失', desc: '部分服装未生成' }
+    ],
+    '背景问题': [
+        { id: 'extra_people', label: '多余人物', desc: '背景有不该有的人' },
+        { id: 'extra_objects', label: '多余物体', desc: '背景有不该有的东西' },
+        { id: 'inconsistent_style', label: '风格不一致', desc: '背景与主体风格冲突' }
+    ]
+};
+
+let selectedProblemSubtype = '';
+
 function selectProblemType(type) {
     selectedProblemType = type;
+    selectedProblemSubtype = '';
     updateProblemTypeButtons();
+    updateProblemSubtypes(type);
+}
+
+function updateProblemSubtypes(type) {
+    const container = $('problemSubtypeContainer');
+    const grid = $('problemSubtypeGrid');
+
+    const subtypes = PROBLEM_SUBTYPES[type];
+
+    if (subtypes && subtypes.length > 0) {
+        grid.innerHTML = subtypes.map(st => `
+            <button class="problem-subtype-btn" data-subtype="${st.id}" data-desc="${st.desc}" onclick="selectProblemSubtype('${st.id}', '${st.desc}')">
+                ${st.label}
+            </button>
+        `).join('');
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+function selectProblemSubtype(subtype, desc) {
+    selectedProblemSubtype = subtype;
+    // 自动填充描述
+    $('inpaintProblemDesc').value = desc;
+    // 更新按钮状态
+    document.querySelectorAll('.problem-subtype-btn').forEach(btn => {
+        if (btn.dataset.subtype === subtype) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
 }
 
 function updateProblemTypeButtons() {
@@ -2448,6 +2528,7 @@ async function generateInpaintPrompt() {
             body: JSON.stringify({
                 original_prompt: originalPrompt,
                 problem_type: selectedProblemType,
+                problem_subtype: selectedProblemSubtype,
                 problem_description: problemDescription,
                 style: style
             })

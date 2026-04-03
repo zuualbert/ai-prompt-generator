@@ -2372,6 +2372,50 @@ textarea:focus-visible {
     font-weight: 600;
 }
 
+/* 问题细分选项 */
+.problem-subtype-container {
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--bg-card);
+    border-radius: 8px;
+    border: 1px dashed var(--border-color);
+}
+
+.subtype-label {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.problem-subtype-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.problem-subtype-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.problem-subtype-btn:hover {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.problem-subtype-btn.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    font-weight: 600;
+}
+
 .form-actions {
     display: flex;
     justify-content: center;

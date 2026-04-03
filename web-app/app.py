@@ -1338,12 +1338,14 @@ def api_inpaint():
 
         original_prompt = data.get('original_prompt', '').strip()
         problem_type = data.get('problem_type', '').strip()
+        problem_subtype = data.get('problem_subtype', '').strip()
         problem_description = data.get('problem_description', '').strip()
         style = data.get('style', '无')
 
         # XSS 检测
         for field_name, field_value in [('original_prompt', original_prompt),
                                          ('problem_type', problem_type),
+                                         ('problem_subtype', problem_subtype),
                                          ('problem_description', problem_description)]:
             has_xss, desc = detect_xss(field_value)
             if has_xss:
@@ -1355,8 +1357,13 @@ def api_inpaint():
         if len(problem_description) > 500:
             return jsonify({'error': '问题描述长度不能超过 500 字符'}), 400
 
+        # 组合问题描述（包含细分类型）
+        full_problem_desc = problem_description
+        if problem_subtype:
+            full_problem_desc = f"[{problem_subtype}] {problem_description}"
+
         gen = get_generator()
-        result = gen.generate_inpaint_prompt(original_prompt, problem_type, problem_description, style)
+        result = gen.generate_inpaint_prompt(original_prompt, problem_type, full_problem_desc, style)
 
         return jsonify({
             'success': True,
