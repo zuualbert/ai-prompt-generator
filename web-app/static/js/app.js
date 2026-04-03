@@ -2600,13 +2600,37 @@ function applyInpaintToMain() {
     const positive = $('inpaintPositiveOutput').value;
     const negative = $('inpaintNegativeOutput').value;
 
-    if (positive) {
-        $('posOutput').value = positive;
+    if (!positive) {
+        showStatus('没有可应用的修复 Prompt', 'error');
+        return;
     }
-    if (negative) {
-        $('negOutput').value = negative;
+
+    const currentPos = $('posOutput').value.trim();
+
+    // 如果主界面已有内容，询问用户
+    if (currentPos) {
+        const overwrite = confirm('主界面已有 Prompt，是否覆盖？\n\n点击"取消"将追加到现有 Prompt 后面。');
+        if (overwrite) {
+            $('posOutput').value = positive;
+            if (negative) {
+                $('negOutput').value = negative;
+            }
+        } else {
+            // 追加模式
+            $('posOutput').value = currentPos + '\n\n--- 修复 Prompt ---\n' + positive;
+            const currentNeg = $('negOutput').value.trim();
+            if (negative) {
+                $('negOutput').value = currentNeg ? currentNeg + ', ' + negative : negative;
+            }
+        }
+    } else {
+        // 直接填充
+        $('posOutput').value = positive;
+        if (negative) {
+            $('negOutput').value = negative;
+        }
     }
 
     closeModal('inpaintModal');
-    showStatus('已应用到主界面，可直接复制使用', 'success');
+    showStatus('已应用到主界面', 'success');
 }

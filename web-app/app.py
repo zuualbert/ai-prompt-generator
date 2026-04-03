@@ -1363,7 +1363,7 @@ def api_inpaint():
             full_problem_desc = f"[{problem_subtype}] {problem_description}"
 
         gen = get_generator()
-        result = gen.generate_inpaint_prompt(original_prompt, problem_type, full_problem_desc, style)
+        result = gen.generate_inpaint_prompt(original_prompt, problem_type, full_problem_desc, style, problem_subtype)
 
         return jsonify({
             'success': True,

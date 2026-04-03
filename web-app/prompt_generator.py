@@ -981,42 +981,85 @@ Positive Prompt：{positive_prompt}
         "手部问题": {
             "keywords": ["hand", "finger", "arm", "palm", "fist", "gesture"],
             "positive_hint": "detailed hands, correct anatomy, natural pose",
-            "negative_hint": "bad hands, extra fingers, missing fingers, malformed hands, deformed fingers"
+            "negative_hint": "bad hands, extra fingers, missing fingers, malformed hands, deformed fingers",
+            "subtypes": {
+                "extra_fingers": {"positive": "exactly 5 fingers, correct finger count", "negative": "extra fingers, more than 5 fingers, additional digits"},
+                "missing_fingers": {"positive": "complete hand with all fingers", "negative": "missing fingers, incomplete hand, fewer than 5 fingers"},
+                "twisted_hand": {"positive": "natural hand pose, correct anatomy, relaxed hand", "negative": "twisted hand, contorted fingers, unnatural pose"},
+                "bad_gesture": {"positive": "natural gesture, intended hand pose", "negative": "wrong gesture, unintended pose"}
+            }
         },
         "面部问题": {
             "keywords": ["face", "eye", "nose", "mouth", "ear", "expression", "profile"],
             "positive_hint": "beautiful detailed face, symmetrical features, correct proportions",
-            "negative_hint": "deformed face, asymmetrical, crossed eyes, bad proportions, disfigured"
+            "negative_hint": "deformed face, asymmetrical, crossed eyes, bad proportions, disfigured",
+            "subtypes": {
+                "asymmetrical_face": {"positive": "symmetrical face, balanced features", "negative": "asymmetrical face, uneven features"},
+                "deformed_face": {"positive": "normal face, correct facial structure", "negative": "deformed face, disfigured, malformed features"},
+                "bad_expression": {"positive": "natural expression, intended emotion", "negative": "unnatural expression, stiff face"}
+            }
         },
         "背景问题": {
             "keywords": ["background", "environment", "scenery", "surroundings"],
             "positive_hint": "clean background, detailed environment, cohesive atmosphere",
-            "negative_hint": "cluttered background, unwanted objects, inconsistent style"
+            "negative_hint": "cluttered background, unwanted objects, inconsistent style",
+            "subtypes": {
+                "extra_people": {"positive": "empty background, no people behind", "negative": "people in background, unwanted figures, extra person"},
+                "extra_objects": {"positive": "clean scene, only intended elements", "negative": "unwanted objects, extra items, clutter"},
+                "inconsistent_style": {"positive": "coherent style, matching atmosphere", "negative": "style mismatch, inconsistent rendering"}
+            }
         },
         "肢体问题": {
             "keywords": ["body", "leg", "foot", "torso", "pose", "anatomy"],
             "positive_hint": "correct anatomy, natural pose, proper proportions",
-            "negative_hint": "extra limbs, missing limbs, bad anatomy, floating limbs"
+            "negative_hint": "extra limbs, missing limbs, bad anatomy, floating limbs",
+            "subtypes": {
+                "extra_limbs": {"positive": "correct number of limbs, normal body", "negative": "extra arm, extra leg, additional limb"},
+                "missing_limbs": {"positive": "complete body, all limbs present", "negative": "missing arm, missing leg, incomplete body"},
+                "bad_pose": {"positive": "natural pose, anatomically correct position", "negative": "unnatural pose, impossible position, contorted body"}
+            }
         },
         "服装问题": {
             "keywords": ["clothes", "dress", "shirt", "outfit", "costume", "fabric"],
             "positive_hint": "detailed clothing, proper fit, realistic fabric",
-            "negative_hint": "clothing mesh, incorrect fit, torn fabric"
+            "negative_hint": "clothing mesh, incorrect fit, torn fabric",
+            "subtypes": {
+                "clothing_mesh": {"positive": "clothing separate from skin, proper layering", "negative": "clothes fused with body, mesh artifact, clipping"},
+                "wrong_color": {"positive": "correct color as described, accurate hue", "negative": "wrong color, different color than intended"},
+                "missing_clothes": {"positive": "complete outfit, all clothing items", "negative": "missing clothing, partial outfit"}
+            }
         },
         "头发问题": {
             "keywords": ["hair", "hairstyle", "bangs", "strands"],
             "positive_hint": "detailed hair, natural flow, proper volume",
-            "negative_hint": "bad hair, floating strands, unnatural volume"
+            "negative_hint": "bad hair, floating strands, unnatural volume",
+            "subtypes": {
+                "floating_hair": {"positive": "hair attached to head, natural connection", "negative": "floating hair, disconnected strands, hair not touching head"},
+                "bad_hairline": {"positive": "natural hairline, proper forehead boundary", "negative": "wrong hairline, receding hairline, unnatural edge"},
+                "unnatural_hair": {"positive": "realistic hair flow, natural volume", "negative": "unnatural hair, stiff strands, impossible flow"}
+            }
         },
         "眼睛问题": {
             "keywords": ["eye", "pupil", "iris", "eyelash", "gaze"],
             "positive_hint": "beautiful detailed eyes, symmetrical, sparkling, correct position",
-            "negative_hint": "crossed eyes, asymmetrical eyes, misaligned gaze, dead eyes"
+            "negative_hint": "crossed eyes, asymmetrical eyes, misaligned gaze, dead eyes",
+            "subtypes": {
+                "crossed_eyes": {"positive": "eyes looking forward, aligned gaze", "negative": "crossed eyes, squint, misaligned eyes"},
+                "asymmetrical_eyes": {"positive": "symmetrical eyes, matching size and shape", "negative": "uneven eyes, different sized eyes, asymmetrical"},
+                "dead_eyes": {"positive": "lively eyes, sparkling, expressive gaze", "negative": "dead eyes, empty stare, lifeless look"}
+            }
+        },
+        "其他问题": {
+            "keywords": ["fix", "correct", "repair", "issue", "problem"],
+            "positive_hint": "high quality, detailed, correct, natural",
+            "negative_hint": "low quality, bad, deformed, wrong",
+            "subtypes": {}
         }
     }
 
     def generate_inpaint_prompt(self, original_prompt: str, problem_type: str,
-                                problem_description: str = "", style: str = "无") -> dict:
+                                problem_description: str = "", style: str = "无",
+                                problem_subtype: str = "") -> dict:
         """
         生成 Inpainting 修复 Prompt
 
@@ -1025,6 +1068,7 @@ Positive Prompt：{positive_prompt}
             problem_type: 问题类型（手部问题、面部问题等）
             problem_description: 用户描述的具体问题
             style: 原图风格
+            problem_subtype: 细分问题类型
 
         Returns:
             {
@@ -1038,15 +1082,25 @@ Positive Prompt：{positive_prompt}
         problem_config = self.INPAINT_PROBLEM_TYPES.get(problem_type, {
             "keywords": [],
             "positive_hint": "high quality, detailed, correct",
-            "negative_hint": "low quality, bad, deformed"
+            "negative_hint": "low quality, bad, deformed",
+            "subtypes": {}
         })
 
+        # 获取细分问题配置
+        subtype_config = {}
+        if problem_subtype and problem_config.get("subtypes"):
+            subtype_config = problem_config["subtypes"].get(problem_subtype, {})
+
+        # 确定要使用的关键词
+        keywords = problem_config.get("keywords", [])[:5]
+
         # 构建系统提示
+        subtype_info = f"\n具体问题: {problem_subtype}" if problem_subtype else ""
         system_prompt = f"""你是一个 Stable Diffusion Inpainting 专家。用户需要修复生成图片中的问题。
 
 原始 Prompt: {original_prompt}
 风格: {style}
-问题类型: {problem_type}
+问题类型: {problem_type}{subtype_info}
 用户描述的问题: {problem_description or "未提供具体描述"}
 
 请生成适合 Inpainting 修复的 Prompt。要求：
@@ -1054,7 +1108,7 @@ Positive Prompt：{positive_prompt}
 2. 保持与原图风格一致
 3. 使用精确、具体的描述词
 4. 长度适中（30-60 个英文单词）
-5. 包含以下关键词有助于修复: {', '.join(problem_config['keywords'][:5])}
+5. 包含以下关键词有助于修复: {', '.join(keywords) if keywords else 'detailed, correct, natural'}
 
 请以 JSON 格式返回：
 {{
@@ -1066,7 +1120,7 @@ Positive Prompt：{positive_prompt}
 
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": f"请为{problem_type}生成修复 Prompt"}
+            {"role": "user", "content": f"请为{problem_type}{' - ' + problem_subtype if problem_subtype else ''}生成修复 Prompt"}
         ]
 
         try:
@@ -1083,11 +1137,15 @@ Positive Prompt：{positive_prompt}
 
             inpaint_data = json.loads(result)
 
+            # 如果有细分问题配置，增强默认值
+            default_positive = subtype_config.get("positive", problem_config.get("positive_hint", "high quality, detailed"))
+            default_negative = subtype_config.get("negative", problem_config.get("negative_hint", "low quality, bad"))
+
             # 确保必要字段存在
             if "positive" not in inpaint_data:
-                inpaint_data["positive"] = problem_config["positive_hint"]
+                inpaint_data["positive"] = default_positive
             if "negative" not in inpaint_data:
-                inpaint_data["negative"] = problem_config["negative_hint"]
+                inpaint_data["negative"] = default_negative
             if "tips" not in inpaint_data:
                 inpaint_data["tips"] = f"建议遮罩问题区域，使用中等重绘强度"
             if "denoising_strength" not in inpaint_data:
@@ -1098,9 +1156,11 @@ Positive Prompt：{positive_prompt}
         except json.JSONDecodeError as e:
             print(f"[generate_inpaint_prompt] JSON 解析错误: {e}")
             # 返回基于问题类型的默认值
+            default_positive = subtype_config.get("positive", problem_config.get("positive_hint", "high quality, detailed"))
+            default_negative = subtype_config.get("negative", problem_config.get("negative_hint", "low quality, bad"))
             return {
-                "positive": f"{problem_config['positive_hint']}, matching the original style",
-                "negative": problem_config["negative_hint"],
+                "positive": f"{default_positive}, matching the original style",
+                "negative": default_negative,
                 "tips": f"遮罩{problem_type}区域，调整重绘强度直到满意",
                 "denoising_strength": 0.5
             }
