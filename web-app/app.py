@@ -7,6 +7,8 @@ Flask 应用 - 将中文描述转换为 Stable Diffusion 英文 prompt
 
 import os
 import json
+import re
+import uuid
 import yaml
 from flask import Flask, render_template, request, jsonify
 from dataclasses import asdict
@@ -28,6 +30,18 @@ from security import (
     require_json,
 )
 from logging_config import logger, log_error, log_info, log_warning
+
+
+# ==================== 辅助函数 ====================
+
+def is_valid_uuid(value: str) -> bool:
+    """验证字符串是否为有效的 UUID 格式"""
+    try:
+        uuid.UUID(value)
+        return True
+    except (ValueError, TypeError, AttributeError):
+        return False
+
 
 app = Flask(__name__)
 
@@ -318,6 +332,7 @@ def api_history():
     """获取历史记录"""
     query = request.args.get('q', '')
     filter_type = request.args.get('filter', 'all')
+    days = request.args.get('days', '')  # 时间筛选：1, 7, 30, 或空表示全部
 
     # XSS 检测
     has_xss, desc = detect_xss(query)
@@ -328,10 +343,23 @@ def api_history():
     if len(query) > 500:
         return jsonify({'error': '搜索词过长'}), 400
 
+    # 验证 days 参数
+    if days:
+        try:
+            days = int(days)
+            if days <= 0:
+                days = None
+        except ValueError:
+            days = None
+    else:
+        days = None
+
     if query:
         items = history_store.search(query)
     elif filter_type == 'favorite':
         items = history_store.get_favorites()
+    elif days:
+        items = history_store.get_recent_days(days)
     else:
         items = history_store.get_all()
 
@@ -339,9 +367,12 @@ def api_history():
         'id': item.id,
         'input_zh': item.input_zh,
         'output_en': item.output_en,
+        'negative': item.negative,
         'style': item.style,
+        'name': item.name,
         'timestamp': item.timestamp,
-        'is_favorite': item.is_favorite
+        'is_favorite': item.is_favorite,
+        'tags': item.tags
     } for item in items])
 
 
@@ -349,16 +380,8 @@ def api_history():
 def api_toggle_favorite(item_id):
     """切换收藏"""
     try:
-        # 路径遍历检测
-        has_traversal, desc = detect_path_traversal(item_id)
-        if has_traversal:
-            return jsonify({'error': f'无效的记录 ID: {desc}'}), 400
-
-        # 验证 item_id 格式（应该是 UUID 格式）
-        import uuid
-        try:
-            uuid.UUID(item_id)
-        except ValueError:
+        # 验证 ID 格式
+        if not is_valid_uuid(item_id):
             return jsonify({'error': '无效的记录 ID 格式'}), 400
 
         item = history_store.toggle_favorite(item_id)
@@ -373,16 +396,8 @@ def api_toggle_favorite(item_id):
 def api_delete_history(item_id):
     """删除历史记录"""
     try:
-        # 路径遍历检测
-        has_traversal, desc = detect_path_traversal(item_id)
-        if has_traversal:
-            return jsonify({'error': f'无效的记录 ID: {desc}'}), 400
-
-        # 验证 item_id 格式（应该是 UUID 格式）
-        import uuid
-        try:
-            uuid.UUID(item_id)
-        except ValueError:
+        # 验证 ID 格式
+        if not is_valid_uuid(item_id):
             return jsonify({'error': '无效的记录 ID 格式'}), 400
 
         if history_store.delete(item_id):
@@ -405,10 +420,8 @@ def api_clear_history():
 @app.route('/api/history/<item_id>/tags', methods=['GET'])
 def api_get_history_tags(item_id):
     """获取历史记录的标签"""
-    # 验证 ID 格式
-    is_valid, error = validate_id(item_id)
-    if not is_valid:
-        return jsonify({'error': error}), 400
+    if not is_valid_uuid(item_id):
+        return jsonify({'error': '无效的历史记录 ID 格式'}), 400
 
     for item in history_store.history:
         if item.id == item_id:
@@ -419,10 +432,8 @@ def api_get_history_tags(item_id):
 @app.route('/api/history/<item_id>/tags', methods=['POST'])
 def api_add_history_tag(item_id):
     """为历史记录添加标签"""
-    # 验证 ID 格式
-    is_valid, error = validate_id(item_id)
-    if not is_valid:
-        return jsonify({'error': error}), 400
+    if not is_valid_uuid(item_id):
+        return jsonify({'error': '无效的历史记录 ID 格式'}), 400
 
     data = request.json
     if not data:
@@ -446,10 +457,8 @@ def api_add_history_tag(item_id):
 @app.route('/api/history/<item_id>/tags/<tag>', methods=['DELETE'])
 def api_remove_history_tag(item_id, tag):
     """从历史记录移除标签"""
-    # 验证 ID 格式
-    is_valid, error = validate_id(item_id)
-    if not is_valid:
-        return jsonify({'error': error}), 400
+    if not is_valid_uuid(item_id):
+        return jsonify({'error': '无效的历史记录 ID 格式'}), 400
 
     # 验证标签
     is_valid, error = validate_field(tag, 'tag', max_length=50)
@@ -500,10 +509,8 @@ def api_search_by_tags():
 @app.route('/api/history/<item_id>/rename', methods=['POST'])
 def api_rename_history(item_id):
     """重命名历史记录"""
-    # 验证 ID 格式
-    is_valid, error = validate_id(item_id)
-    if not is_valid:
-        return jsonify({'error': error}), 400
+    if not is_valid_uuid(item_id):
+        return jsonify({'error': '无效的历史记录 ID'}), 400
 
     data = request.json
     if not data:
@@ -964,7 +971,6 @@ def api_save_template():
                 return jsonify({'error': '模板名称已存在'}), 409
 
         # 创建新模板
-        import uuid
         from datetime import datetime, timezone
         new_template = {
             'id': str(uuid.uuid4()),
@@ -992,16 +998,8 @@ def api_save_template():
 def api_delete_template(template_id):
     """删除模板"""
     try:
-        # 路径遍历检测
-        has_traversal, desc = detect_path_traversal(template_id)
-        if has_traversal:
-            return jsonify({'error': f'无效的模板 ID: {desc}'}), 400
-
-        # 验证 template_id 格式（应该是 UUID 格式）
-        import uuid
-        try:
-            uuid.UUID(template_id)
-        except ValueError:
+        # 验证 ID 格式
+        if not is_valid_uuid(template_id):
             return jsonify({'error': '无效的模板 ID 格式'}), 400
 
         # 加载用户模板

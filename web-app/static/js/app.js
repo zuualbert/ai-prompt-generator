@@ -355,9 +355,11 @@ async function loadHistory() {
     try {
         const filter = document.querySelector('input[name="filter"]:checked').value;
         const query = $('historySearch').value.trim();
+        const days = $('historyTimeFilter').value;
 
         let url = '/api/history?filter=' + filter;
         if (query) url += '&q=' + encodeURIComponent(query);
+        if (days) url += '&days=' + days;
 
         const response = await fetch(url);
         const items = await response.json();
@@ -1725,6 +1727,7 @@ function initSidebar() {
     }
 
     $('historySearch').addEventListener('input', loadHistory);
+    $('historyTimeFilter').addEventListener('change', loadHistory);
     document.querySelectorAll('input[name="filter"]').forEach(radio => {
         radio.addEventListener('change', loadHistory);
     });
@@ -1799,6 +1802,9 @@ document.addEventListener('DOMContentLoaded', () => {
     $('exportBtn').addEventListener('click', openExportModal);
     $('exportJSON').addEventListener('click', exportAsJSON);
     $('exportTXT').addEventListener('click', exportAsTXT);
+    $('copyJSONBtn').addEventListener('click', copyJSONToClipboard);
+    $('copyTXTBtn').addEventListener('click', copyTXTToClipboard);
+    $('copyAllBtn').addEventListener('click', copyAllToClipboard);
 
     // Inpainting 修复助手
     $('openInpaint').addEventListener('click', openInpaintModal);
@@ -2400,22 +2406,17 @@ function openExportModal() {
     openModal('exportModal');
 }
 
-function exportAsJSON() {
-    const data = {
+function getExportJSON() {
+    return JSON.stringify({
         positive: $('posOutput').value,
         negative: $('negOutput').value,
         style: currentStyle,
         layers: currentLayers,
         timestamp: new Date().toISOString()
-    };
-
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    downloadBlob(blob, `prompt-${Date.now()}.json`);
-    closeModal('exportModal');
-    showStatus('已导出 JSON 文件', 'success');
+    }, null, 2);
 }
 
-function exportAsTXT() {
+function getExportTXT() {
     const pos = $('posOutput').value;
     const neg = $('negOutput').value;
 
@@ -2431,10 +2432,43 @@ function exportAsTXT() {
     content += `\n=== 风格 ===\n${currentStyle}\n`;
     content += `\n=== 导出时间 ===\n${new Date().toLocaleString()}\n`;
 
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    return content;
+}
+
+function copyJSONToClipboard() {
+    const json = getExportJSON();
+    copyToClipboard(json);
+    closeModal('exportModal');
+}
+
+function copyTXTToClipboard() {
+    const txt = getExportTXT();
+    copyToClipboard(txt);
+    closeModal('exportModal');
+}
+
+function copyAllToClipboard() {
+    const pos = $('posOutput').value;
+    const neg = $('negOutput').value;
+    const all = `Positive Prompt:\n${pos}\n\nNegative Prompt:\n${neg}`;
+    copyToClipboard(all);
+    closeModal('exportModal');
+}
+
+function exportAsJSON() {
+    const json = getExportJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    downloadBlob(blob, `prompt-${Date.now()}.json`);
+    closeModal('exportModal');
+    showStatus('已下载 JSON 文件', 'success');
+}
+
+function exportAsTXT() {
+    const txt = getExportTXT();
+    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
     downloadBlob(blob, `prompt-${Date.now()}.txt`);
     closeModal('exportModal');
-    showStatus('已导出 TXT 文件', 'success');
+    showStatus('已下载 TXT 文件', 'success');
 }
 
 function downloadBlob(blob, filename) {

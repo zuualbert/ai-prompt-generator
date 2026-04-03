@@ -136,6 +136,26 @@ textarea:focus-visible {
     gap: 15px;
 }
 
+.sidebar-time-filter {
+    padding: 0 15px 10px;
+}
+
+.sidebar-time-filter select {
+    width: 100%;
+    padding: 6px 10px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.sidebar-time-filter select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
 .radio-label {
     font-size: 13px;
     cursor: pointer;
@@ -2091,6 +2111,23 @@ textarea:focus-visible {
 }
 
 /* ==================== 导出模态框样式 ==================== */
+.export-section {
+    margin-bottom: 20px;
+}
+
+.export-section:last-child {
+    margin-bottom: 0;
+}
+
+.export-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border-color);
+}
+
 .export-options {
     display: flex;
     flex-direction: column;

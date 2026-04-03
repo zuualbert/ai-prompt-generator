@@ -28,6 +28,15 @@
                 </label>
             </div>
 
+            <div class="sidebar-time-filter">
+                <select id="historyTimeFilter">
+                    <option value="">全部时间</option>
+                    <option value="1">今天</option>
+                    <option value="7">最近 7 天</option>
+                    <option value="30">最近 30 天</option>
+                </select>
+            </div>
+
             <div class="sidebar-tags" id="sidebarTags">
                 <div class="sidebar-tags-header">
                     <span>🏷️ 标签</span>
@@ -340,15 +349,35 @@
                 <button class="btn-close" onclick="closeModal('exportModal')">×</button>
             </div>
             <div class="modal-body">
-                <div class="export-options">
-                    <button class="btn btn-block" id="exportJSON">
-                        📄 JSON 格式
-                        <span class="export-hint">结构化数据，适合备份和分享</span>
-                    </button>
-                    <button class="btn btn-block" id="exportTXT">
-                        📝 TXT 格式
-                        <span class="export-hint">纯文本格式，便于复制粘贴</span>
-                    </button>
+                <div class="export-section">
+                    <div class="export-section-title">复制到剪贴板</div>
+                    <div class="export-options">
+                        <button class="btn btn-block" id="copyJSONBtn">
+                            📋 复制 JSON
+                            <span class="export-hint">结构化数据，适合备份和分享</span>
+                        </button>
+                        <button class="btn btn-block" id="copyTXTBtn">
+                            📋 复制 TXT
+                            <span class="export-hint">纯文本格式，便于粘贴使用</span>
+                        </button>
+                        <button class="btn btn-block" id="copyAllBtn">
+                            📋 复制全部
+                            <span class="export-hint">Positive + Negative 一起复制</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="export-section">
+                    <div class="export-section-title">下载文件</div>
+                    <div class="export-options">
+                        <button class="btn btn-block btn-secondary" id="exportJSON">
+                            📥 下载 JSON
+                            <span class="export-hint">保存为 .json 文件</span>
+                        </button>
+                        <button class="btn btn-block btn-secondary" id="exportTXT">
+                            📥 下载 TXT
+                            <span class="export-hint">保存为 .txt 文件</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
