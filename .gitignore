@@ -38,3 +38,5 @@ build/
 web-app/config.yaml
 config.yaml
 extensions/
+img/
+.gstack/
