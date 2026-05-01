@@ -41,3 +41,7 @@ extensions/
 img/
 .gstack/
 .omc/
+web-app/config.yaml
+web-app/history.json
+web-app/ai-prompt-generator-linux.tar.gz
+web-app/bag/
