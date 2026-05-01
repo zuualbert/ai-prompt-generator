@@ -40,3 +40,4 @@ config.yaml
 extensions/
 img/
 .gstack/
+.omc/
