@@ -37,3 +37,4 @@ build/
 # Config (contains API keys)
 web-app/config.yaml
 config.yaml
+extensions/
